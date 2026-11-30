@@ -1,6 +1,6 @@
 ---
 # Role-owned defaults (ADR-63). Site overrides live in group_vars/all.yml
-# as <name>_overrides; do not edit defaults here for site-specific values.
+# as <name>_overrides where present; edit this file for role defaults.
 
 os_init_defaults:
   enabled: true
@@ -25,7 +25,7 @@ os_init_defaults:
     # these servers; existing configuration is never overwritten or removed.
     servers: []
 
-os_init: "{{ os_init_defaults | combine(os_init_overrides | default({}, true), recursive=True) }}"
+os_init: "{{ os_init_defaults }}"
 
 # ---- podman role (container runtime, ADR-11 / ADR-58) ----
 # podman is a standalone role, not a package inside os_init.packages.

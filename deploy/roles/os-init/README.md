@@ -17,10 +17,10 @@ own; `bootstrap-servers` reuses this role and keeps its original behaviour.
 
 ## Configuration
 
-All values live in `group_vars/all.yml` as `os_init_overrides` (write only differences):
+All values live in `roles/os-init/defaults/main.yml` as `os_init_defaults`:
 
 ```yaml
-os_init_overrides:
+os_init_defaults:
   packages: [podman, python3, python3-pip, curl, wget, chrony]
   chrony:
     enabled: true

@@ -6,7 +6,7 @@ bootstrap_defaults:
   enabled: true
 
   # Base OS packages and clock synchronization were extracted into roles/os-init,
-  # which can run on its own. Configure them with os_init_overrides in group_vars/all.yml.
+  # which can run on its own. Defaults live in roles/os-init/defaults/main.yml.
 
   # ADR-64: prechecks strictly enforce kernel parameters, so bootstrap must write them.
   # Set bootstrap_overrides.enforce_kernel=false only if the host image already ships them.

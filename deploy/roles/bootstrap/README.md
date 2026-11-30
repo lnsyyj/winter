@@ -6,7 +6,7 @@ Base layer of the ADR-17 stage model. Applies the kernel and data-disk settings 
 
 - Base packages and clock synchronization were extracted into `roles/os-init`, a single-purpose
   role that can also run on its own. The `bootstrap-servers` stage runs it first; configure it with
-  `os_init_overrides` in `group_vars/all.yml`.
+  `os_init_defaults` in `roles/os-init/defaults/main.yml`.
 - Optionally writes `/etc/sysctl.d/99-winter.conf` and loads `br_netfilter`.
 - Optionally formats and mounts a data disk. Both steps are opt-in and off by default.
 
