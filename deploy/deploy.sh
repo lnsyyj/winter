@@ -25,10 +25,12 @@ Actions (first argument, becomes winter_ops_action):
 
 The action (first argument) selects WHAT to do; -t selects WHICH software/operation.
 -t is Ansible's --tags: it matches tags on plays/roles/tasks in site.yml. Two kinds:
-  Component tags (26, same name as the role) — choose what to deploy/check:
+  Component tags (22, same name as the role) — choose what to deploy/check:
     system-checks os-init podman bootstrap repo-nginx etcd patroni haproxy postgresql
     nginx victoriametrics vmalert victorialogs alertmanager grafana winter-server
     harbor keepalived lvs-director lvs-realserver named winter-agent
+  NOTE: bare 'deploy' runs 20 of them; lvs-director / lvs-realserver are opted in via -t
+        because they require HA VIP/LVS overrides (see manual.md §5).
   Operation tags (7, no same-name role) — choose a transactional action:
     postgresql-ha postgresql-scale-out postgresql-scale-in postgresql-migrate
     victoriametrics-scale-out victoriametrics-scale-in application-ha

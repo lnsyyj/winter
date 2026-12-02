@@ -8,7 +8,7 @@
 ### 0.1 action 与 tag 正交
 
 - 第一个参数（action）决定 `winter_ops_action`，即**做什么**：`deploy`（收敛）、`prechecks`（只读检查，映射为 `precheck`）、`destroy`、`verify`、`reconfigure`、`upgrade`。
-- `-t` 是 Ansible `--tags`，决定**对哪个软件/操作做**：26 个组件 tag、7 个操作 tag、4 个生命周期 tag、7 个 `system-checks.*` 子 tag。
+- `-t` 是 Ansible `--tags`，决定**对哪个软件/操作做**：22 个组件 tag、7 个操作 tag、4 个生命周期 tag、7 个 `system-checks.*` 子 tag。
 - 两者组合：`./deploy.sh prechecks -t etcd` = 只跑 etcd 的 `precheck.yml`。
 
 ### 0.2 role 内的 task 分发（ADR-42）
