@@ -32,7 +32,7 @@
 | 主题 | Ceph 集群管理平台（控制面）：多集群纳管/新建、可视化运维、RBAC、审计、监控告警 |
 | 主分支 | `main` |
 | 关键入口 | [文档总览](docs/README.md) · [PRD](docs/01-产品线/01-产品经理/PRD-Ceph管理平台.md) · [架构设计](docs/02-研发线/04-架构师/架构设计-Ceph管理平台.md) · [权衡分析](docs/02-研发线/04-架构师/架构决策与权衡分析.md) |
-| 技术栈 | **已确认**（`ADR-11` / `16` / `18` / `36`，2026-11-15）：React + TypeScript / Golang / PostgreSQL（**含任务队列，无独立 MQ**）/ **Harbor** / **VictoriaMetrics + VictoriaLogs + vmalert + Alertmanager + Grafana** / cephadm + podman / ansible / CentOS Stream 9。**认证源**：本地账号口令 + JWT（ADR-21；LDAP 为后续，D7 不再待定） |
+| 技术栈 | **已确认**（`ADR-11` / `16` / `18` / `36`，2026-11-15）：React + TypeScript / Golang / PostgreSQL（**含任务队列，无独立 MQ**）/ **Harbor** / **VictoriaMetrics + VictoriaLogs + vmalert + Alertmanager + Grafana** / cephadm + podman / ansible / CentOS Stream 9。**认证源**：本地账号口令 + JWT，LDAP 为可配置项（ADR-22 取代 ADR-21；D7 不再待定。代码 M0 仅 local，LDAP 见 server/README.md） |
 | 待决策 | 剩余 D 项（D2/D6/D10 等实现层细节），见 [权衡分析 §8](docs/02-研发线/04-架构师/架构决策与权衡分析.md) 与 [PRD §11](docs/01-产品线/01-产品经理/PRD-Ceph管理平台.md) |
 
 ### 目录约定
