@@ -1,5 +1,10 @@
 # Ceph 管理平台 · API 与数据模型设计（v0.1 草案）
 
+> **实现状态（2026-12-02 核对）**：本文是**目标态设计**，不是当前代码的镜像。
+> `server/` 当前为 M0：仅 9 条 HTTP 路由、JWT 认证、PG 任务表队列、双库两段式审计；
+> 本文中的多数 REST 分组、任务步骤表、WebSocket、RBAC 表、Agent 协议、credentials 表均为**规划**，
+> 尚未实现。已实现项以 [`server/README.md`](../../../server/README.md) 为准，本文条目会随实现推进逐步勾选。
+
 | 项目 | 内容 |
 | --- | --- |
 | 文档归属 | 开发工程师（后端，原文第 ③ 岗） |
@@ -10,11 +15,11 @@
 
 ## 1. 接口约定
 
-- 基础路径 `/api/v1`，JSON，UTF-8，时间统一 RFC3339 + UTC，ID 用 UUIDv7。
+- 基础路径 `/api/v1`，JSON，UTF-8，时间统一 RFC3339 + UTC，ID 当前用 UUIDv4（`gen_random_uuid()`，PG17 无内置 uuidv7）；UUIDv7 为后续目标。
 - 认证：`Authorization: Bearer <JWT>`；Agent 通道使用 mTLS 客户端证书，不复用用户 JWT。
 - 幂等：所有 `POST` 变更接口要求 `Idempotency-Key` 头（或服务端按业务参数生成）。
 - **变更类接口一律返回 `202 Accepted + {task_id}`，不返回同步结果**；查询类返回 `200`。
-- 分页：`?page=&size=&sort=`，统一 `{items, total, page, size}`。
+- 分页：`?page=&size=`（M0 未实现 sort），统一 `{items, total, page, size}`。
 - 错误：`{code, message, trace_id, details}`，业务码与 HTTP 码分离；禁止把 Ceph 原始 stderr 直接返回前端（先脱敏）。
 - WebSocket：`/ws/tasks?token=`，推送 `task.step.updated` / `task.status.changed` / `cluster.health.changed` / `agent.status.changed`。
 
@@ -39,7 +44,7 @@
 | `/tasks/{id}/retry` `/cancel` | POST | **人工重跑**（新建任务，`parent_task_id` 指向本任务）/ 取消（仅在安全点生效） | 202 |
 | `/task-templates` | GET | 可用白名单任务模板（含参数 schema） | 200 |
 | `/tasks` | POST | 提交参数化任务（模板 + 参数 + 目标集群） | 202 |
-| `/auth/login` `/auth/logout` | POST | 登录（local 或 LDAP）/ 登出（撤销当前会话） | 200 / 204 |
+| `/auth/login` `/auth/logout` | POST | 登录（M0 仅 local；LDAP 规划）/ 登出（撤销当前会话） | 200 / 200 |
 | `/auth/sessions` | GET / DELETE | 查看与撤销会话（管理员可踢单会话或踢该用户全部） | 200 / 204 |
 | `/users` `/roles` `/grants` | CRUD | RBAC + 三级作用域 | 200 / 202 |
 | `/audits` | GET / 导出 | 审计检索与 CSV 导出 | 200 |
@@ -86,12 +91,12 @@ stateDiagram-v2
 
 | 机制 | 实现 |
 | --- | --- |
-| 幂等键 | `idempotency_key = sha256(fsid + task_type + canonical(params))`，`tasks` 表唯一索引 |
-| 集群互斥 | `pg_advisory_xact_lock(hashtext(cluster_fsid))`，同一集群同时只跑一个变更任务 |
-| 分片并发 | 任务表按 `cluster_fsid` 做集群级 advisory lock；派单用 `SKIP LOCKED`，同集群串行、跨集群并行（无独立 MQ，ADR-36） |
+| 幂等键 | `idempotency_key = sha256(cluster_id + 0x00 + task_type + 0x00 + canonical(params))`，`tasks` 表唯一索引 |
+| 集群互斥 | 规划：`pg_advisory_xact_lock(hashtext(cluster_fsid))`（M0 未实现；当前仅 SKIP LOCKED + 租约） |
+| 分片并发 | M0：派单用 `SKIP LOCKED` + 租约；集群级 advisory lock 规划中（无独立 MQ，ADR-36） |
 | 重复投递 | Agent 本地持久化最近 N 条 `idempotency_key → 结果`，命中直接回报，不重新执行 |
 | 前置守卫 | 执行前向 Ceph 查询真实状态，若目标已达期望则直接返回成功（幂等兜底） |
-| 死信 | 超过重试上限 / 参数非法 → 死信 subject + 告警 + 人工处理入口 |
+| 死信 | 超过重试上限 → `DEAD_LETTER` 状态（无独立 MQ，无 subject） |
 
 ---
 
@@ -209,4 +214,4 @@ CREATE TABLE audit_logs (
 - OpenAPI 3.1 规范文件与自动生成的 SDK；
 - 错误码字典、限流策略、审计导出字段白名单；
 - `deploy_mode` 与 Ceph 版本的**能力矩阵**（决定哪些任务模板对哪些集群可用，对应 PRD FR-01）；
-- D1/D2 选型确认后补充队列 subject 设计与分区策略。
+- 队列已落地为 PG `tasks` 表（ADR-36），无独立 MQ，无需 subject 设计。

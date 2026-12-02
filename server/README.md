@@ -112,7 +112,7 @@ systemd unit 与离线制品入库。这些按依赖顺序在后续阶段补齐�
 
 ## 8. 实机验证记录（2026-11-15）
 
-CentOS Stream 9 / Go 1.26.7 / PostgreSQL 17.11（经 HAProxy 5434 连 Patroni 集群）：
+CentOS Stream 9 / 验证工具链 Go 1.26.7（模块最低 go 1.23）/ PostgreSQL 17.11（经 HAProxy 5434 连 Patroni 集群）：
 
 - 本地交叉编译 `GOOS=linux GOARCH=amd64 CGO_ENABLED=0` 的单二进制上传运行，
   目标机不编译（ADR-14）；用 `go mod vendor` 生成离线依赖在实机跑测试。
@@ -122,6 +122,6 @@ CentOS Stream 9 / Go 1.26.7 / PostgreSQL 17.11（经 HAProxy 5434 连 Patroni �
 - `/healthz` 200；业务库与审计库共 9 张表自动迁移；break-glass `admin` 自动创建。
 - REST：登录 / 刷新 / 登出后刷新被拒、401 与 400 统一错误体、变更 202 + `task_id`、
   幂等重放返回同一 `task_id`、分页、任务详情、队列深度；
-  审计 `intent` 与 `result` 数量一一对应（fail-closed 生效）。
+  审计 `intent` 与 `result` 在成功路径一一对应（fail-closed）；result 异步写入失败靠对账兜底。
 - 经 Nginx HTTPS 反代 `https://winter.local/api/v1/me` 返回 200，
   `/api/` 前缀剥离与 `nginx.api_upstream=127.0.0.1:8081` 对齐。
