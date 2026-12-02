@@ -223,7 +223,7 @@ cat /etc/winter/pg-migrated   # marker 存在 = 迁移已完成（幂等）
 
 ```bash
 ./deploy.sh deploy -t application-ha \
-  -e '{"ha_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34"},
+  -e '{"keepalived_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34"},
        "winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
 ```
 
@@ -243,7 +243,7 @@ ssh root@192.168.101.197 'curl -sk -o /dev/null -w "VIP:443=%{http_code}\n" --ma
 
 ```bash
 ./deploy.sh deploy -t lvs-director,lvs-realserver \
-  -e '{"ha_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34","lvs":{"enabled":true,"scheduler":"rr"}},
+  -e '{"keepalived_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34","lvs":{"enabled":true,"scheduler":"rr"}},
        "winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
 ```
 
@@ -266,10 +266,10 @@ curl -sk -o /dev/null -w 'VIP:443=%{http_code}\n' https://192.168.101.250/   # �
 
 ```bash
 # BIND 9 内网 DNS（发布 VIP 的 A 记录）
-./deploy.sh deploy -t named -e '{"named_overrides":{"enabled":true},"ha_overrides":{"vip":"192.168.101.250"}}'
+./deploy.sh deploy -t named -e '{"named_overrides":{"enabled":true},"keepalived_overrides":{"vip":"192.168.101.250"}}'
 
 # Harbor（需先 FETCH_HARBOR=1 下载 629MB 离线包；builtin 单机模式）
-./deploy.sh deploy -t harbor -e '{"harbor_overrides":{"enabled":true,"mode":"builtin"}}'
+./deploy.sh deploy -t harbor
 ```
 
 ---
@@ -296,11 +296,11 @@ curl -sk -o /dev/null -w 'VIP:443=%{http_code}\n' https://192.168.101.250/   # �
 ```bash
 # PG 加节点（节点必须已在 [etcd] 组）
 ./deploy.sh deploy -t postgresql-scale-out \
-  -e '{"pg_scale_overrides":{"nodes":["192.168.101.197","192.168.101.198"]}}'
+  -e '{"postgresql_scale_overrides":{"nodes":["192.168.101.197","192.168.101.198"]}}'
 
 # PG 减节点（只能减 Replica，成员数保持奇数且 >=3；默认保留数据）
 ./deploy.sh deploy -t postgresql-scale-in \
-  -e '{"pg_scale_overrides":{"removed_nodes":["192.168.101.198"]}}'
+  -e '{"postgresql_scale_overrides":{"removed_nodes":["192.168.101.198"]}}'
 
 # 监控加节点
 ./deploy.sh deploy -t victoriametrics-scale-out \
@@ -356,7 +356,7 @@ cd /root/github/winter/deploy
 ./deploy.sh deploy -t winter-server
 ./deploy.sh deploy -t postgresql-ha
 ./deploy.sh deploy -t postgresql-migrate         # 需先造源数据
-./deploy.sh deploy -t application-ha -e '{"ha_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34"},"winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
-./deploy.sh deploy -t lvs-director,lvs-realserver -e '{"ha_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34","lvs":{"enabled":true,"scheduler":"rr"}},"winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
+./deploy.sh deploy -t application-ha -e '{"keepalived_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34"},"winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
+./deploy.sh deploy -t lvs-director,lvs-realserver -e '{"keepalived_overrides":{"enabled":true,"vip":"192.168.101.250","interface":"ens34","lvs":{"enabled":true,"scheduler":"rr"}},"winter_server_ha_overrides":{"database_host":"192.168.101.198","database_endpoint":"haproxy"}}'
 ./deploy.sh verify
 ```

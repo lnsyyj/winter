@@ -10,7 +10,7 @@ Deploys the Go single binary cross-compiled from `server/` as a systemd service,
   `JWT_SECRET` / `ADMIN_PASSWORD` also come only from `group_vars/all.yml`.
 - Service: `winter-server.service`, `Type=exec`, `Restart=always`, start on boot.
 - Port: `winter_server.port` (default 8081), must match `nginx.api_upstream`.
-- Multi-replica: `./deploy.sh application-ha` deploys this role to every `[winter-server]` host and overrides
+- Multi-replica: `./deploy.sh deploy -t application-ha` deploys this role to every `[winter-server]` host and overrides
   `winter_server.listen_addr` with that host's internal address. Set `winter_server_ha.database_host` /
   `audit_database_host` to the PG HA access point, then Nginx load-balances the replicas through
   `upstream winter_api`. The binary is stateless — sessions and tokens live in PostgreSQL (ADR-34).
@@ -32,7 +32,7 @@ if content is unchanged, nothing changes and there is no restart; only a content
 ## Common commands
 
 ```bash
-./deploy.sh deploy --tags server
+./deploy.sh deploy -t winter-server
 systemctl status winter-server
 curl -s http://127.0.0.1:8081/healthz
 curl -sk --resolve winter.local:443:127.0.0.1 https://winter.local/api/v1/me

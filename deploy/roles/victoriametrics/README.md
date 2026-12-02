@@ -15,7 +15,7 @@ the target machine does not compile or connect to the external network (ADR-14 /
 
 Ports, versions, retention and command-line arguments are all changed in `deploy/group_vars/all.yml` under
 `victoriametrics_ports` / `victoriametrics.components`; this role does not hardcode ports.
-All processes listen only on `victoriametrics_listen_addr` (default `127.0.0.1`) in single-node mode, run as the
+All processes listen only on `victoriametrics_common.listen_addr` (default `127.0.0.1`) in single-node mode, run as the
 non-root account `winter-monitor`, and their systemd units are named `winter-<component>`. The monitoring scale
 stages override the bind address with `0.0.0.0` and advertise each node's internal address; see below.
 
@@ -53,24 +53,24 @@ with `SHA256SUMS.txt` for transfer verification. Note two points:
 This role is reused by the two monitoring scale stages. Both stages are idempotent and keep single-node
 behaviour unchanged.
 
-- `./deploy.sh observability-scale-out`: converge the stack on all `[victoriametrics]` nodes, form an Alertmanager gossip
-  cluster (`victoriametrics_scale.cluster_port`, default 9094), point every vmalert instance at all Alertmanager
+- `./deploy.sh deploy -t victoriametrics-scale-out`: converge the stack on all `[victoriametrics]` nodes, form an Alertmanager gossip
+  cluster (`victoriametrics_scale_overrides.cluster_port`, default 9094), point every vmalert instance at all Alertmanager
   replicas, and publish all Grafana replicas to the Nginx upstream.
-- `./deploy.sh observability-scale-in`: rewire the remaining nodes first, then run `tasks/remove.yml` on the
+- `./deploy.sh deploy -t victoriametrics-scale-in`: rewire the remaining nodes first, then run `tasks/remove.yml` on the
   removed nodes, and finally drop their Grafana upstream entries.
 
 Multi-node runs bind components to `0.0.0.0` and advertise each node's `ansible_host`. Scaling back to a
 single node restores the localhost-only binding. At least one monitor node must remain.
 
 **Boundary**: VictoriaMetrics and VictoriaLogs use the single-node binaries with local storage. Adding a monitor
-node does **not** create a distributed datastore. Set `victoriametrics_scale.metrics_query_url` to a central
+node does **not** create a distributed datastore. Set `victoriametrics_scale_overrides.metrics_query_url` to a central
 VictoriaMetrics endpoint for aggregation; `remote_write` is never configured implicitly. Data is preserved by
-default; `victoriametrics_scale.purge_data: true` requires a non-empty `victoriametrics_scale.data_dirs` list.
+default; `victoriametrics_scale_overrides.purge_data: true` requires a non-empty `victoriametrics_scale_overrides.data_dirs` list.
 
 ## Common commands
 
 ```bash
-./deploy.sh deploy --tags victoriametrics      # Converge only the victoriametrics stack (automatically includes the artifact repository)
+./deploy.sh deploy -t victoriametrics      # Converge only the victoriametrics stack (automatically includes the artifact repository)
 systemctl status 'winter-*'                 # View all components on the target machine
 journalctl -u winter-grafana -f
 curl -s http://127.0.0.1:8428/health

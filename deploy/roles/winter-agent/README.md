@@ -1,6 +1,6 @@
 # role · winter_agent
 
-Pre-installs and removes the Agent on managed nodes (ADR-35). Used by the `agent-scale-out` and `agent-scale-in` stages; it is deliberately **not** part of the management-plane `deploy` stage.
+Pre-installs and removes the Agent on managed nodes (ADR-35). Used by the `winter-agent` component and its removal via `destroy`; it is deliberately **not** part of the management-plane `deploy` stage.
 
 ## Identity and certificates
 

@@ -67,7 +67,7 @@ before the service is reloaded.
 Read-only and idempotent:
 
 ```bash
-./deploy.sh named -i inventory/multinode --tags precheck.named
+./deploy.sh prechecks -t named
 ```
 
 Checks: configuration validity, DNS topology, TSIG secret presence, package source availability,

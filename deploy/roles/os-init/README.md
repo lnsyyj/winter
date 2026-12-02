@@ -2,11 +2,11 @@
 
 Single-purpose system initialization (ADR-17): installs the base OS tools and enables clock
 synchronization with chrony. It was extracted from `roles/bootstrap` so it can be deployed on its
-own; `bootstrap-servers` reuses this role and keeps its original behaviour.
+own; `bootstrap` is a separate play that applies kernel/data-disk settings.
 
 ## What it does
 
-- Installs missing base packages (`podman`, `python3`, `python3-pip`, `curl`, `wget`, `chrony`)
+- Installs missing base packages (`python3`, `python3-pip`, `curl`, `wget`, `chrony`)
   from the OS installation media. It queries `rpm -qa` first: on sites with unreachable third-party
   repositories a blind `dnf` call hangs even when every package is already present.
 - Enables and starts `chronyd` (mTLS and certificate checks depend on clock sync).
@@ -21,7 +21,7 @@ All values live in `roles/os-init/defaults/main.yml` as `os_init_defaults`:
 
 ```yaml
 os_init_defaults:
-  packages: [podman, python3, python3-pip, curl, wget, chrony]
+  packages: [python3, python3-pip, curl, wget, chrony]
   chrony:
     enabled: true
     servers: [time.corp.local, 10.0.0.1]
@@ -35,7 +35,7 @@ adds `server <name> iburst` lines to the include file.
 Read-only and idempotent:
 
 ```bash
-./deploy.sh os-init -i inventory/multinode --tags precheck.os-init
+./deploy.sh prechecks -t os-init
 ```
 
 Checks: supported distribution, package and chrony configuration validity, NTP server token
@@ -45,9 +45,8 @@ installation). Every command task uses `changed_when: false`.
 ## Standalone use
 
 ```bash
-./deploy.sh os-init -i inventory/multinode
-./deploy.sh bootstrap-servers -i inventory/multinode   # still runs os-init first
+./deploy.sh deploy -t os-init
+./deploy.sh deploy -t bootstrap
 ```
 
-Target hosts come from `[os-init]`, which defaults to all management hosts in the
-shipped inventories. Bootstrap-only concerns (kernel sysctl and data disk) remain in `roles/bootstrap`.
+Target hosts come from `[os-init]`, declared as `[os-init]` in `inventory/hosts.ini`. Bootstrap-only concerns (kernel sysctl and data disk) remain in `roles/bootstrap`.

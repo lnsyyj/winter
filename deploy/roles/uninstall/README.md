@@ -23,6 +23,6 @@ The canonical path/service lists live in `group_vars/all.yml` under `uninstall_o
 ## Usage
 
 ```bash
-./deploy.sh destroy -i inventory/multinode
-./deploy.sh destroy -i inventory/multinode -e '{"uninstall":{"purge_data":true,"data_dirs":["/var/lib/winter/monitoring"]}}'
+./deploy.sh destroy
+./deploy.sh destroy -e '{"uninstall_overrides":{"purge_data":true,"data_dirs":["/var/lib/winter/monitoring"]}}'
 ```

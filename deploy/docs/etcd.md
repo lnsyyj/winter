@@ -29,7 +29,7 @@ etcd 是 Patroni 的分布式协调服务（DCS），保存 PG 集群的 leader 
 ## 1. 配置检查（通常无需改）
 
 etcd 的所有配置集中在 `group_vars/all.yml` 的 `etcd_defaults` / `etcd` 块中，
-**不寄生在 `pg_cluster` 下**（ADR-52：etcd 是独立 role，端口/目录/二进制都围绕 etcd 自己配置）：
+**不寄生在 `postgresql_cluster` 下**（ADR-52：etcd 是独立 role，端口/目录/二进制都围绕 etcd 自己配置）：
 
 ```bash
 grep -A12 '^etcd_defaults:' group_vars/all.yml
@@ -51,7 +51,7 @@ grep -A12 '^etcd_defaults:' group_vars/all.yml
 ./deploy.sh deploy -t etcd -e '{"etcd_overrides":{"client_port":2379,"data_dir":"/data/etcd"}}'
 ```
 
-> `pg_cluster.vip_iface_cidr` 仍存在，但只服务 PG / Patroni / HAProxy / Nginx；
+> `postgresql_cluster.vip_iface_cidr` 仍存在，但只服务 PG / Patroni / HAProxy / Nginx；
 > etcd role 已改用自己独立的 `etcd.firewall_cidr`。
 
 > **注意**：节点名 = `inventory_hostname`。扁平 inventory 里主机是裸 IP，
@@ -77,7 +77,7 @@ cd /root/github/winter/deploy
 4. 建数据目录 `/var/lib/etcd`（0700）
 5. 渲染 `/etc/systemd/system/etcd.service` — `--initial-cluster` 由 `[etcd]` 组 3 个 IP 拼出，`--initial-cluster-state=new`
 6. 启动并 enable etcd，重载 systemd
-7. 防火墙放行 2379/2380（仅 `vip_iface_cidr` 网段）
+7. 防火墙放行 2379/2380（仅 `etcd.firewall_cidr` 网段）
 8. 等待 quorum：轮询 `etcdctl member list` 直到 started 成员数 = `[etcd]` 组大小（120s 超时）
 9. 打印成员表
 

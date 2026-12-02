@@ -50,8 +50,8 @@ while it is false.
 ## Common commands
 
 ```bash
-./deploy.sh harbor -i inventory/all-in-one
-./deploy.sh application-ha -i inventory/multinode       # multi-replica, requires harbor.mode=external
+./deploy.sh deploy -t harbor
+./deploy.sh deploy -t application-ha       # multi-replica, requires harbor.mode=external
 docker-compose -f /opt/winter/harbor/docker-compose.yml ps
 curl -fsS http://127.0.0.1:80/api/v2.0/health
 ```

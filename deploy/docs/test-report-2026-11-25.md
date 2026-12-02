@@ -90,7 +90,7 @@ b) RealServer sysctl 只配了 ARP 抑制，缺 `rp_filter=0`——从 VIP 发�
   migrate 的 precheck 正确拒绝覆盖。
 - **Director 本机不能 curl VIP**：LVS/DR 下 Director 本机访问自己的 VIP 走 loopback，
   被 ipvs 拦截后 SYN_RECV 超时；必须从外部客户端验证（实测 200）。
-- **Keepalived interface 默认 eth0**：本环境网卡是 ens34，必须显式传 `ha_overrides.interface`，
+- **Keepalived interface 默认 eth0**：本环境网卡是 ens34，必须显式传 `keepalived_overrides.interface`，
   否则 keepalived 启动失败（已在手册标注）。
 
 ## 7. 回滚
