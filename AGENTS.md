@@ -32,8 +32,8 @@
 | 主题 | Ceph 集群管理平台（控制面）：多集群纳管/新建、可视化运维、RBAC、审计、监控告警 |
 | 主分支 | `main` |
 | 关键入口 | [文档总览](docs/README.md) · [PRD](docs/01-产品线/01-产品经理/PRD-Ceph管理平台.md) · [架构设计](docs/02-研发线/04-架构师/架构设计-Ceph管理平台.md) · [权衡分析](docs/02-研发线/04-架构师/架构决策与权衡分析.md) |
-| 技术栈 | **已确认**（`ADR-11` / `16` / `18` / `36`，2026-11-15）：React + TypeScript / Golang / PostgreSQL（**含任务队列，无独立 MQ**）/ **Harbor** / **VictoriaMetrics + VictoriaLogs + vmalert + Alertmanager + Grafana** / cephadm + podman / ansible / CentOS Stream 9。**待定**：认证源（D7） |
-| 待决策 | D1~D11，见 [权衡分析 §8](docs/02-研发线/04-架构师/架构决策与权衡分析.md) 与 [PRD §11](docs/01-产品线/01-产品经理/PRD-Ceph管理平台.md) |
+| 技术栈 | **已确认**（`ADR-11` / `16` / `18` / `36`，2026-11-15）：React + TypeScript / Golang / PostgreSQL（**含任务队列，无独立 MQ**）/ **Harbor** / **VictoriaMetrics + VictoriaLogs + vmalert + Alertmanager + Grafana** / cephadm + podman / ansible / CentOS Stream 9。**认证源**：本地账号口令 + JWT（ADR-21；LDAP 为后续，D7 不再待定） |
+| 待决策 | 剩余 D 项（D2/D6/D10 等实现层细节），见 [权衡分析 §8](docs/02-研发线/04-架构师/架构决策与权衡分析.md) 与 [PRD §11](docs/01-产品线/01-产品经理/PRD-Ceph管理平台.md) |
 
 ### 目录约定
 
@@ -44,7 +44,7 @@ README.md            仓库门面
 docs/                按《软件行业岗位全景图》七条线 / 24 个岗位归档的全部文档
   ├── README.md      文档总览与索引（唯一索引入口）
   └── 岗位映射与变更记录.md   岗位体系变更时的旧→新对照（体系变了必须更新）
-deploy/              平台部署框架：inventory / group_vars / roles / playbooks / scripts / artifacts（ADR-17；PG HA、接入层、离线制品源、可观测性栈与 Server 部署）
+deploy/              平台部署框架：inventory / group_vars / roles / site.yml / scripts / artifacts（ADR-17；PG HA、接入层、离线制品源、可观测性栈与 Server 部署）
 server/              管理面 Server（Go + Gin）：internal/{config,db,auth,audit,task,api}，迁移 SQL 随二进制 embed
 .workbuddy/          工作区元数据 / 会话记忆（不纳入版本控制，不得删除）
 ```
@@ -210,7 +210,7 @@ git reflog                            # 兜底：找回误操作前的 HEAD
 
 ## 4. 代码风格
 
-> 当前仓库无代码；以下规则在对应语言的文件首次出现时即生效。**宁可先写清规则，也不要等代码堆起来再统一格式化**（那会产生一个巨大的、无法回滚的 style 提交）。
+> deploy/（ansible 约 200 个文件）与 server/（Go + Gin，约 2300 行）代码已落地；规则对新增代码生效。**宁可先写清规则，也不要等代码堆起来再统一格式化**（那会产生一个巨大的、无法回滚的 style 提交）。
 
 ### 4.1 通用（所有语言）
 
@@ -250,11 +250,12 @@ git reflog                            # 兜底：找回误操作前的 HEAD
 
 - Python 3.11+，类型注解，`ruff` / `black` 风格；脚本必须有 `if __name__ == "__main__":`。
 - ansible playbook 使用 **FQCN**（`ansible.builtin.*`），任务写 `name`，全部幂等，禁止在 playbook 里写业务逻辑分支。
-- 部署框架（`deploy/`）遵循 ADR-17：`roles/<组件>/{tasks,defaults,README.md}`，配置只在 `group_vars/all.yml`，任务按类别拆文件并打 `prechecks.<类别>` 之类 tag。
+- 部署框架（`deploy/`）遵循 ADR-17：`roles/<组件>/{tasks,defaults,README.md}`，默认值在 role 的 `defaults/main.yml`（真相源），
+   `python3 scripts/build-role-defaults.py` 聚合到 `group_vars/all.yml`；系统预检打 `system-checks.<类别>` tag。
 - **`prechecks` 类任务必须只读**：所有 `command` / `shell` 带 `changed_when: false`；不得装包、写 sysctl、改防火墙。
 - **`fail_msg` 必须可操作**：写清「期望值 / 实际值 / 怎么修」，只写「检查失败」视为未完成；文本同样用英文。
 - **Ansible 内容一律英文**：`deploy/` 下所有人类可读文本——注释、play/task/handler `name`、`debug`/`fail`/`assert` 消息、shell `echo`、模板说明、各 role 的 `README.md`——全部用英文（此条覆盖 §4.7 的「中文撰写」）。仅当引用真实存在的中文文档路径时可保留汉字，以免链接失效。变量名、`{{ ... }}`、命令、路径、包名、正则、tag、配置键/值、ADR 引用保持原样；提交前扫描 `[\p{Han}]`，除上述路径例外外应为零命中。
-- 敏感值只出现在 `passwords.yml`（已被 `.gitignore` 排除），role 内用变量引用，禁止写默认口令。
+- 敏感值只出现在 `group_vars/all.yml` 的 `vault_*` 变量（该文件 gitignored，模板见 `all.yml.example`），role 内用变量引用，禁止写默认口令。
 - playbook 版本受控，与平台版本对应；变更需回归 3 节点 e2e。
 - Shell 脚本首行 `set -euo pipefail`，变量加引号，路径用绝对路径或基于脚本位置推导；不使用 `rm -rf`、不写含非 ASCII 路径的 `.bat`/`.ps1`。
 
@@ -381,7 +382,7 @@ git reflog                            # 兜底：找回误操作前的 HEAD
 | I13 | 新建集群等不可逆步骤标记 `compensable=false`，失败不自动重试，重试不重复创建资源 |
 | I14 | **交付形态是硬指标**：三段式离线交付（有网制包 → 搬运校验 → 现场安装，ADR-14），安装通道为「Nginx 只读内网源 + ansible 触发」（ADR-15），目标环境零外网依赖、不编译；组件数量已不设上限（G6 已放宽，ADR-13），但新增有状态组件必须同步给出离线安装、升级、备份与自监控（对应弊端 B1） |
 | I15 | **镜像唯一来源是自建 Harbor**：节点只 pull，push 仅从制包机 / CI 执行；必须 TLS + `certs.d` 信任 CA，**禁用 `insecure-registry` 与 `--tls-verify=false`**；一律使用只读 robot 凭据（ADR-16） |
-| I16 | **部署编排统一走 `deploy/` 的分阶段 playbook**（ADR-17）：`prechecks` 必须只读、`deploy` 必须幂等（重复执行 `changed=0`）、配置只在 `group_vars` 单点、secrets 只在 `passwords.yml` 且不入库；playbook 内**禁止**写 hostname 判断 |
+| I16 | **部署编排统一走 `deploy/site.yml` 单入口**（ADR-17/42）：`prechecks` 必须只读、`deploy` 必须幂等（重复执行 `changed=0`）、配置只在 `group_vars` 单点、secrets 只在 `group_vars/all.yml` 的 `vault_*` 且不入库；playbook 内**禁止**写 hostname 判断 |
 
 ---
 
@@ -557,7 +558,7 @@ trim_trailing_whitespace = false
 | P2 | 幂等与安全 | 重复执行不破坏状态（`changed=0` 或明确跳过）；破坏性操作默认关闭、需显式开关；失败即停在安全态，不留半成品 |
 | P3 | 可回滚 | 任何变更都有明确的回滚方式与代价；不可逆步骤标 `compensable=false`、不自动重试；升级/迁移类改动保留旧数据作为兜底 |
 | P4 | 可校验 | 有可观测的成功判据（health / 行数 / checksum / 探针），不是"没报错就算成功"；校验失败时拒绝切换流量 |
-| P5 | 可运维 | 配置项集中在 `group_vars`、密钥只在 `passwords.yml`；进程名与产物名一致（§4.9）；日志可定位；运维动作有 stage / 命令入口，不靠手工拼 shell |
+| P5 | 可运维 | 配置项集中在 `group_vars`、密钥只在 `group_vars/all.yml` 的 `vault_*`；进程名与产物名一致（§4.9）；日志可定位；运维动作有 stage / 命令入口，不靠手工拼 shell |
 | P6 | 可诊断 | 失败信息带 actionable 提示（缺什么、去哪配、怎么修），禁止裸 traceback / "failed"；关键步骤有摘要输出 |
 | P7 | 升级路径 | 新增/变更形态时必须回答"存量用户怎么升上去"，不能假设全部从头部署；无迁移路径要明确标注为边界并给方案 |
 | P8 | 真机验证 | 涉及部署/迁移/扩容的改动必须在真机跑通全链路并贴出关键证据（退出码、健康检查、数据比对），不能只过静态检查就报完成 |
@@ -584,7 +585,7 @@ trim_trailing_whitespace = false
 | 2026-11-15 | 部署框架定案：**Ansible，结构对齐 kolla-ansible，不 fork**，落成 `ADR-17`。阶段 C 由 `deploy/` 分阶段 playbook 驱动（bootstrap-servers / prechecks / pull / deploy / post-deploy / reconfigure / upgrade / destroy）；手册升 v0.3（C1~C8）；新增不变量 I16 与 TC-26（prechecks 只读、deploy 幂等）；目录约定登记 `deploy/` | `c07d334` |
 | 2026-11-15 | 四项决策关闭：**D4/D5 可观测性**（VictoriaLogs + 自带全套，`ADR-18`）、**D9 Agent 权限**（专用账号 + sudo 白名单，`ADR-19`）、**D11 适用下限**（≥3 集群或 ≥20 节点，`ADR-20`）。I4 增加「Agent 一律非 root」；新增 TC-27（提权边界）；架构设计 §1.2/§3/§4.1/§6.1/§11/§14、权衡 §8、PRD D4/D5/FR-09/§2.1、安全设计、部署资源表、手册 C5 与前置表同步 | `7f94f30` |
 | 2026-11-15 | D7 关闭：认证源定为**本地账号 + V1 预留 LDAP/OIDC**（`ADR-21`）。组件层选型全部收敛；架构设计 §1.2/§4.1/§11/§14、权衡 §8、PRD D7 同步 | `fe4a2b0` |
-| 2026-11-15 | 落地 `deploy/` 骨架与 prechecks role（ADR-17 首批代码）：`deploy.sh` 阶段分发、inventory 双形态、单一 `group_vars`、只读预检（OS/资源/时间/内核/网络/端口/制品）；`.gitignore` 排除 `passwords.yml`；§1 目录约定与 §4.4 补充 ansible 约定 | `ea0dff0` |
+| 2026-11-15 | 落地 `deploy/` 骨架与 prechecks role（ADR-17 首批代码）：`deploy.sh` 阶段分发、inventory 双形态、单一 `group_vars`、只读预检（OS/资源/时间/内核/网络/端口/制品）；`.gitignore` 排除 `group_vars/all.yml`；§1 目录约定与 §4.4 补充 ansible 约定 | `ea0dff0` |
 | 2026-11-15 | **D7 改判**：LDAP 从「V1 预留」改为「MVP 可配置项」，落成 `ADR-22` 并取代 `ADR-21`（原文保留）。新增 TC-28（LDAP 五场景 + 明文拒绝）；安全设计 §3/§8、PRD D7、架构设计 §4.1/§11/§14、权衡 §8、手册 C6、`deploy/group_vars` 的 `platform.auth` 同步 | `4868c4c` |
 | 2026-11-15 | 修正 §5.1 三处矛盾并定「预检执行者」：合并为单 Agent、回写一律经 Server、预检由**管理面 Runner 复用 deploy prechecks** 执行（`ADR-23`）。新增 `tasks.executor`（agent/runner）与互斥规则；架构设计 §3/§5.1/§8/§9/§14、安全设计 §1 信任边界图、TC-29、I3 例外条款同步 | `c6f07c5` |
 | 2026-11-15 | SSH 凭据定案：**内存态一次性、不落库不入队列**（`ADR-24`），解决 ADR-23 遗留项。`credentials` 表明确只存 Ceph 凭据；`hosts` 增 `ssh_host_key_fp`；新增 TC-30；I5 增补；安全设计 §3、架构设计 §8/§11、手册 C7 同步 | `efe40f4` |
@@ -604,9 +605,9 @@ trim_trailing_whitespace = false
 | 2026-11-15 | 通信分片定案（`ADR-38`）：目标 **100,000 节点**。按机房分 **20 片**（每片 ≤5k 连接）× **2 个对等副本**（40 个 Server 进程）；Agent 交付期**静态归属**（主 endpoint + 2 备用，备用不指向同片）；`tasks` 增 `shard_id`，副本只领「本片 + 本地有连接」的任务；一条 mTLS 连接承载控制/任务/结果三流，**日志不走这条连接**；`REDIRECT` 优雅迁移（宽限 300s、50/s/片）。ADR-37 的单控制面上限保持 10k，>10k 走本 ADR | 本次提交 |
 | 2026-11-15 | 新增《Agent-Server 通信协议（v1）》：传输栈（TLS1.3 + HTTP/2 + gRPC + protobuf、1MiB 上限、**不提供长轮询降级**）、证书即身份（node_id 必须与 HELLO 一致）、3 条逻辑流（control/task/result）、12 类消息与字段、任务 ACK/窗口 4/幂等键、心跳 10s 与 SUSPECT 60s、REDIRECT 迁移、9 个错误码、版本 N/N-1 | 本次提交 |
 | 2026-11-15 | **撤回分片设计**：项目决定规模问题在部署层解决（部署多套独立实例），架构内不做分片。`ADR-38` 标 **Withdrawn**（保留作参考）；删除图册 §1.1–§1.3（分片逻辑/路由/部署视角）与 TC-42；协议去掉 `shard_id`/`REDIRECT`/`SHARD_MISMATCH`，§8 改为「重连与故障转移」；架构设计 §1/§5.2/§8 与全景 §2.2、部署方案 §7.1 同步为「单套上限 10k，超出则多套实例」 | 本次提交 |
-| 2026-11-15 | `deploy` 阶段落地：新增 `roles/postgresql`（收敛式：复用已有实例、只增库与账号、默认不改参数）与 `roles/nginx`（叠加式：只写 conf.d、不抢 default_server、靠 server_name 分流）+ `playbooks/deploy.yml`。在 CentOS Stream 9 实机跑通（ok=25/failed=0，二次运行 changed=0，既有站点与库未受影响）。修掉 5 个实机才暴露的问题：passwords.yml 不被自动加载、deploy.sh 执行位、pg_isready 不在 PATH、dnf 被 pgdg 源拖死、**group_vars 从未被加载**（+字典整块替换改 combine） | 本次提交 |
+| 2026-11-15 | `deploy` 阶段落地：新增 `roles/postgresql`（收敛式：复用已有实例、只增库与账号、默认不改参数）与 `roles/nginx`（叠加式：只写 conf.d、不抢 default_server、靠 server_name 分流）+ `site.yml`。在 CentOS Stream 9 实机跑通（ok=25/failed=0，二次运行 changed=0，既有站点与库未受影响）。修掉 5 个实机才暴露的问题：group_vars/all.yml 不被自动加载、deploy.sh 执行位、pg_isready 不在 PATH、dnf 被 pgdg 源拖死、**group_vars 从未被加载**（+字典整块替换改 combine） | 本次提交 |
 | 2026-11-15 | `server/`（Go + Gin）落地：M0 可运行骨架（配置/双连接池/embed 迁移/JWT/审计两段式/REST）、`ADR-36` 任务表队列（`SKIP LOCKED` + 租约 + 退避 + 死信 + 队列深度）、幂等键与任务模板白名单、表驱动单测与真实 PG 集成测试；修复骨架中 `audit.VerifyChain` 的 `prev` 类型错误与 `Queue.Stats` 的非法 `FILTER`；§1 目录约定登记 `server/`、阶段状态更新；`.gitignore` 排除 Go 构建产物与 vendor；`server/README.md` 记录配置、接口与实机验证结果 | 本次提交 |
-| 2026-11-15 | 离线交付补齐可观测性栈与 Server 部署：新增 `scripts/fetch-artifacts.sh`（有网制包、版本固定 + `SHA256SUMS.txt`），5 个监控组件静态包与 Go 单二进制入库；新增 `roles/observability`（VM/vmalert/VictoriaLogs/Alertmanager/Grafana 数据驱动，端口全在 group_vars）与 `roles/winter-server`（systemd + `mv` 原子替换避 ETXTBSY）；`deploy.yml` 收敛顺序扩展、Nginx 增 `/grafana/` 反代（ADR-09）、`passwords.yml.example`；Grafana 锁 9.5.20、vmalert 二次打包，以规避 GitHub 单文件 100MB 上限；§1 目录约定与 `deploy/README.md` 同步 | 本次提交 |
+| 2026-11-15 | 离线交付补齐可观测性栈与 Server 部署：新增 `scripts/fetch-artifacts.sh`（有网制包、版本固定 + `SHA256SUMS.txt`），5 个监控组件静态包与 Go 单二进制入库；新增 `roles/observability`（VM/vmalert/VictoriaLogs/Alertmanager/Grafana 数据驱动，端口全在 group_vars）与 `roles/winter-server`（systemd + `mv` 原子替换避 ETXTBSY）；`deploy.yml` 收敛顺序扩展、Nginx 增 `/grafana/` 反代（ADR-09）、`all.yml.example`；Grafana 锁 9.5.20、vmalert 二次打包，以规避 GitHub 单文件 100MB 上限；§1 目录约定与 `deploy/README.md` 同步 | 本次提交 |
 | 2026-11-16 | Ansible 全英文约束入契约：§0 铁律新增第 12 条、§4.4 明确范围与例外（覆盖 §4.7 中文撰写）、§11 No-Go 新增 Ansible 行、§12 AI 约定新增第 12 条；`deploy/` 全量英文化已先行单独提交 | 本次提交 |
 | 2026-11-16 | 提交纪律变更：**每次 commit 后立即 push 到远程仓库**取代原「不自动 push」约定。§0 第 1/9 条、§2.4（新增第 9 步并改标题）、§2.6、§7.4、§11、§12 第 2 条同步；force push 仍禁止 | 本次提交 |
 | 2026-11-16 | 部署框架补齐 ADR-17 剩余阶段（五个独立提交，均已 push）：`bootstrap-servers`（基础依赖 + 可选内核/数据盘）、`scale-out`/`scale-in`（Agent 预装与卸载，数据默认保留）、`destroy`（卸载，purge 需显式列目录）、`post-deploy`/`reconfigure`/`upgrade`；新增 `roles/agent`、`roles/uninstall` 与 `scripts/verify-ansible.sh` 静态校验；`pull` 标记为刻意废弃（ADR-30）。Agent 二进制、控制机 CA、Nginx grpc_pass 为外部前提，缺失时显式失败 | 本次提交 |

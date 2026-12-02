@@ -67,3 +67,30 @@
 - [`ADR-36-任务队列去MQ.md`](./ADR-36-任务队列去MQ.md) — 取消 RabbitMQ：PG 任务表 + SKIP LOCKED + 租约，状态单一真相（2026-11-15）
 - [`ADR-37-容量模型与规模上限.md`](./ADR-37-容量模型与规模上限.md) — 10k 节点容量模型：单副本 5k 连接、3 副本、心跳 30s 批量、采集代表、重连抖动（2026-11-15）
 - [`ADR-38-Agent通信分片.md`](./ADR-38-Agent通信分片.md) — （已撤回）10 万连接分片方案；改为部署多套实例，保留作参考（2026-11-15）
+
+- [`ADR-39-单节点HA引导与在线扩容.md`](./ADR-39-单节点HA引导与在线扩容.md) — 架构决策记录
+- [`ADR-40-单机PostgreSQL到HA数据迁移.md`](./ADR-40-单机PostgreSQL到HA数据迁移.md) — 架构决策记录
+- [`ADR-41-stage命名对齐软件名.md`](./ADR-41-stage命名对齐软件名.md) — 架构决策记录
+- [`ADR-42-单入口部署架构.md`](./ADR-42-单入口部署架构.md) — 架构决策记录
+- [`ADR-43-全量逻辑入role.md`](./ADR-43-全量逻辑入role.md) — 架构决策记录
+- [`ADR-44-编排逻辑归入软件role.md`](./ADR-44-编排逻辑归入软件role.md) — 架构决策记录
+- [`ADR-45-配置与密码统一到不入库的all.yml.md`](./ADR-45-配置与密码统一到不入库的all.yml.md) — 架构决策记录
+- [`ADR-46-统一inventory与LVS角色拆分.md`](./ADR-46-统一inventory与LVS角色拆分.md) — 架构决策记录
+- [`ADR-47-每拓扑独立命名组.md`](./ADR-47-每拓扑独立命名组.md) — 架构决策记录
+- [`ADR-48-扁平inventory每进程一组.md`](./ADR-48-扁平inventory每进程一组.md) — 架构决策记录
+- [`ADR-49-组名统一为软件名.md`](./ADR-49-组名统一为软件名.md) — 架构决策记录
+- [`ADR-50-配置项命名统一为软件名.md`](./ADR-50-配置项命名统一为软件名.md) — 架构决策记录
+- [`ADR-51-etcd独立入口与hostvars修复.md`](./ADR-51-etcd独立入口与hostvars修复.md) — 架构决策记录
+- [`ADR-52-etcd配置独立于pg_cluster.md`](./ADR-52-etcd配置独立于pg_cluster.md) — 架构决策记录
+- [`ADR-53-所有role配置归位到软件字典.md`](./ADR-53-所有role配置归位到软件字典.md) — 架构决策记录
+- [`ADR-54-禁止hosts-all全用显式组.md`](./ADR-54-禁止hosts-all全用显式组.md) — 架构决策记录
+- [`ADR-55-允许超融合部署.md`](./ADR-55-允许超融合部署.md) — 架构决策记录
+- [`ADR-56-预检不做组校验与组gating.md`](./ADR-56-预检不做组校验与组gating.md) — 架构决策记录
+- [`ADR-57-OS基线改为可配置白名单.md`](./ADR-57-OS基线改为可配置白名单.md) — 架构决策记录
+- [`ADR-58-podman独立role.md`](./ADR-58-podman独立role.md) — 架构决策记录
+- [`ADR-59-tag-role-inventory三者同名.md`](./ADR-59-tag-role-inventory三者同名.md) — 架构决策记录
+- [`ADR-60-监控组件配置拆到各自软件字典.md`](./ADR-60-监控组件配置拆到各自软件字典.md) — 架构决策记录
+- [`ADR-61-platform配置块拆分归位.md`](./ADR-61-platform配置块拆分归位.md) — 架构决策记录
+- [`ADR-62-剩余role变量归位到软件字典.md`](./ADR-62-剩余role变量归位到软件字典.md) — 架构决策记录
+- [`ADR-63-恢复role自带defaults与分层.md`](./ADR-63-恢复role自带defaults与分层.md) — 架构决策记录
+- [`ADR-64-预检全部严格失败即停.md`](./ADR-64-预检全部严格失败即停.md) — 架构决策记录
