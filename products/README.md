@@ -4,11 +4,20 @@
 
 | 产品 | 目录 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 存储管理平台 | [storage-platform/](./storage-platform/) | 草案 · 待评审 | 通用存储资源控制面；部署复用 `deploy/` 但不修改它 |
+| 存储管理平台 | [storage-platform/](./storage-platform/) | 草案 · 待评审 | 多集群存储控制面；部署复用 `deploy/` 但不修改它 |
 
 ## 存储管理平台
 
-- [PRD](./storage-platform/PRD-存储管理平台.md) — 产品需求文档（v0.1）
-- [可交互原型](./storage-platform/prototype/index.html) — 9 个页面、向导与任务抽屉交互，浏览器直接打开
+- [PRD](./storage-platform/PRD-存储管理平台.md) — 产品需求文档（v0.2）
+- [可交互原型](./storage-platform/prototype/index.html) — 11 个页面、集群切换、Grafana 内嵌、向导与任务抽屉，浏览器直接打开
+
+### v0.2 核心设定
+
+1. Grafana 嵌入前台（监控面板页，带集群上下文）
+2. 多集群管理（顶部切换器，视图随之过滤）
+3. 存储类型 = 块存储 / 对象存储 / 文件存储
+4. 用户管理对接 LDAP 等外部认证源
+5. 告警调用 Alertmanager（不自建告警引擎）
+6. 服务器基本信息（CPU/内存/磁盘/时间同步/Agent）
 
 > 原型是需求沟通工具，不代表最终视觉设计。所有产物为静态文件，无需构建。
