@@ -46,6 +46,7 @@ docs/                按《软件行业岗位全景图》七条线 / 24 个岗�
   └── 岗位映射与变更记录.md   岗位体系变更时的旧→新对照（体系变了必须更新）
 deploy/              平台部署框架：inventory / group_vars / roles / site.yml / scripts / artifacts（ADR-17；PG HA、接入层、离线制品源、可观测性栈与 Server 部署）
 server/              管理面 Server（Go + Gin）：internal/{config,db,auth,audit,task,api}，迁移 SQL 随二进制 embed
+products/            独立产品资料（每产品一目录，PRD + 原型自包含；与 docs 岗位文档体系解耦）
 .workbuddy/          工作区元数据 / 会话记忆（不纳入版本控制，不得删除）
 ```
 

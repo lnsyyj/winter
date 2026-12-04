@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存储管理平台 · 原型</title>
+<style>
+:root{
+  --bg:#f5f6f8;--panel:#fff;--line:#e3e6ec;--text:#1f2430;--muted:#6b7280;
+  --primary:#2563eb;--primary-hover:#1d4ed8;--ok:#16a34a;--warn:#d97706;--danger:#dc2626;
+  --sidebar:#151b2b;--sidebar-text:#cbd5e1;--accent:#3b82f6;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.app{display:flex;min-height:100vh}
+/* ---------- Sidebar ---------- */
+.sidebar{width:228px;background:var(--sidebar);color:var(--sidebar-text);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:30}
+.logo{padding:20px 20px 24px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px}
+.logo-text{font-size:15px;font-weight:600;color:#fff;letter-spacing:.3px}
+.logo-sub{font-size:10px;color:#94a3b8;margin-top:1px}
+.nav{flex:1;overflow-y:auto;padding:14px 10px}
+.nav-group{margin-bottom:18px}
+.nav-title{font-size:11px;color:#64748b;padding:0 10px 8px;letter-spacing:.8px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;color:#cbd5e1;font-size:13px;transition:.15s;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:500}
+.nav-item .ico{width:17px;text-align:center;font-size:15px;opacity:.9}
+.nav-item .badge{margin-left:auto;background:#dc2626;color:#fff;font-size:10px;padding:1px 6px;border-radius:9px}
+.sidebar-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#64748b}
+/* ---------- Main ---------- */
+.main{flex:1;margin-left:228px;min-width:0}
+.topbar{height:60px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 26px;gap:16px;position:sticky;top:0;z-index:20}
+.crumb{font-size:13px;color:var(--muted)}
+.crumb b{color:var(--text);font-weight:600}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.icon-btn{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative}
+.icon-btn:hover{border-color:var(--primary);color:var(--primary)}
+.icon-btn .dot{position:absolute;top:5px;right:6px;width:6px;height:6px;background:var(--danger);border-radius:50%}
+.user{display:flex;align-items:center;gap:8px;font-size:13px}
+.avatar{width:30px;height:30px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.content{padding:24px 26px;max-width:1600px}
+.page{display:none;animation:fade .25s}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.page-title{font-size:20px;font-weight:600;letter-spacing:-.2px}
+.page-desc{color:var(--muted);font-size:12px;margin-top:4px}
+/* ---------- Components ---------- */
+.btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:8px 14px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover);color:#fff}
+.btn-danger{color:var(--danger);border-color:#fecaca}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:18px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.stat{padding:18px}
+.stat-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stat-val{font-size:27px;font-weight:650;margin:8px 0 5px;letter-spacing:-.5px}
+.stat-foot{font-size:11px;color:var(--muted)}
+.stat-foot .up{color:var(--ok)}
+.stat-foot .down{color:var(--danger)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:500}
+.b-ok{background:#dcfce7;color:#15803d}
+.b-warn{background:#fef3c7;color:#b45309}
+.b-danger{background:#fee2e2;color:#b91c1c}
+.b-info{background:#dbeafe;color:#1d4ed8}
+.b-gray{background:#f1f5f9;color:#475569}
+.dot-s{width:6px;height:6px;border-radius:50%;display:inline-block}
+.d-ok{background:var(--ok)}.d-warn{background:var(--warn)}.d-danger{background:var(--danger)}.d-gray{background:#94a3b8}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:11px 14px;color:var(--muted);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);background:#fafbfc}
+td{padding:12px 14px;border-bottom:1px solid #f0f2f5}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafbfc}
+.link{color:var(--primary);cursor:pointer;text-decoration:none}
+.link:hover{text-decoration:underline}
+.bar{height:7px;background:#eef1f5;border-radius:4px;overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;border-radius:4px;background:var(--primary)}
+.bar>i.warn{background:var(--warn)}.bar>i.danger{background:var(--danger)}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search{border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-size:13px;min-width:220px;background:#fff}
+.search:focus{outline:none;border-color:var(--primary)}
+.select{border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:13px;background:#fff;color:var(--text)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{padding:9px 15px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:500}
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty-icon{font-size:38px;margin-bottom:10px;opacity:.35}
+/* ---------- Modal / Drawer ---------- */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;display:none;align-items:center;justify-content:center}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:560px;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:520px;background:#fff;z-index:60;box-shadow:-8px 0 30px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.drawer-mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:55;display:none}
+.drawer-mask.show{display:block}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:16px;font-weight:600}
+.modal-body{padding:22px}
+.modal-foot{padding:15px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.close{cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+.close:hover{color:var(--text)}
+/* ---------- Form ---------- */
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;font-weight:500;margin-bottom:6px;color:#374151}
+.field label .req{color:var(--danger)}
+.input,.textarea,.select2{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 11px;font-size:13px;font-family:inherit}
+.input:focus,.textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.hint{font-size:11px;color:var(--muted);margin-top:5px}
+/* ---------- Wizard ---------- */
+.steps{display:flex;align-items:center;padding:4px 0 20px;gap:0}
+.step{display:flex;align-items:center;gap:8px;flex:1;position:relative}
+.step:last-child{flex:0}
+.step-num{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);background:#fff;flex-shrink:0;font-weight:600}
+.step.active .step-num{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .step-num{background:var(--ok);border-color:var(--ok);color:#fff}
+.step-label{font-size:12px;color:var(--muted);white-space:nowrap}
+.step.active .step-label{color:var(--primary);font-weight:600}
+.step.done .step-label{color:var(--text)}
+.step-line{height:2px;background:var(--line);flex:1;margin:0 8px;min-width:20px}
+.step.done .step-line{background:var(--ok)}
+.wiz-body{min-height:220px}
+/* ---------- Timeline ---------- */
+.timeline{padding-left:6px}
+.tl-item{position:relative;padding:0 0 20px 26px;border-left:2px solid var(--line);margin-left:8px}
+.tl-item:last-child{border-left-color:transparent}
+.tl-dot{position:absolute;left:-8px;top:1px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--muted)}
+.tl-item.ok .tl-dot{background:var(--ok);border-color:var(--ok)}
+.tl-item.run .tl-dot{background:var(--primary);border-color:var(--primary);animation:pulse 1.4s infinite}
+.tl-item.fail .tl-dot{background:var(--danger);border-color:var(--danger)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.4)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
+.tl-title{font-size:13px;font-weight:500}
+.tl-meta{font-size:11px;color:var(--muted);margin-top:3px}
+/* ---------- Chart (CSS bars) ---------- */
+.chart{height:180px;display:flex;align-items:flex-end;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart-bar{width:70%;background:linear-gradient(180deg,#60a5fa,#2563eb);border-radius:4px 4px 0 0;min-height:4px;cursor:pointer;transition:.2s}
+.chart-bar:hover{opacity:.8}
+.chart-lbl{font-size:10px;color:var(--muted);white-space:nowrap}
+/* ---------- Toast ---------- */
+.toast{position:fixed;top:74px;right:24px;background:#1f2937;color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;z-index:100;box-shadow:0 8px 25px rgba(0,0,0,.2);transform:translateY(-15px);opacity:0;transition:.25s;pointer-events:none}
+.toast.show{transform:none;opacity:1}
+.proto-tag{position:fixed;bottom:14px;right:16px;background:#1f2937;color:#fff;font-size:10px;padding:5px 10px;border-radius:12px;z-index:40;opacity:.75}
+/* status pill in nav */
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ========== SIDEBAR ========== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">S</div>
+      <div><div class="logo-text">存储管理平台</div><div class="logo-sub">Storage Control Plane</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <div class="nav-title">全局</div>
+        <div class="nav-item active" data-page="dashboard"><span class="ico">▦</span>总览</div>
+        <div class="nav-item" data-page="backends"><span class="ico">◈</span>存储后端</div>
+        <div class="nav-item" data-page="resources"><span class="ico">▤</span>资源管理</div>
+        <div class="nav-item" data-page="snapshots"><span class="ico">◷</span>快照与备份</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">运维</div>
+        <div class="nav-item" data-page="tasks"><span class="ico">▶</span>任务中心</div>
+        <div class="nav-item" data-page="alerts"><span class="ico">⚠</span>告警中心<span class="badge">3</span></div>
+        <div class="nav-item" data-page="audit"><span class="ico">≡</span>审计日志</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">系统</div>
+        <div class="nav-item" data-page="users"><span class="ico">♙</span>用户与角色</div>
+        <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
+      </div>
+    </nav>
+    <div class="sidebar-foot">原型 v0.1 · 2026-12-04</div>
+  </aside>
+
+  <!-- ========== MAIN ========== -->
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb">控制台 / <b>总览</b></div>
+      <div class="top-right">
+        <div class="icon-btn" onclick="toast('暂无新消息')">🔔<span class="dot"></span></div>
+        <div class="icon-btn" onclick="showPage('settings')">⚙</div>
+        <div class="user"><div class="avatar">管</div><span>管理员</span></div>
+      </div>
+    </div>
+    <div class="content" id="content">
+      <!-- ========== PAGE: DASHBOARD ========== -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <div><div class="page-title">总览</div><div class="page-desc">所有存储资源的健康、容量与最近活动</div></div>
+          <div class="toolbar" style="margin:0">
+            <select class="select" id="dashRegion"><option>全部地域</option><option>华北</option><option>华东</option></select>
+            <button class="btn" onclick="location.reload()">↻ 刷新</button>
+          </div>
+        </div>
+        <div class="grid g4">
+          <div class="card stat"><div class="stat-label">存储后端</div><div class="stat-val">8</div><div class="stat-foot"><span class="up">● 7 在线</span> · 1 不可达</div></div>
+          <div class="card stat"><div class="stat-label">总容量</div><div class="stat-val">482 <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">已用 296 TiB · <span style="color:var(--warn)">水位 61%</span></div></div>
+          <div class="card stat"><div class="stat-label">活跃告警</div><div class="stat-val" style="color:var(--danger)">3</div><div class="stat-foot">2 严重 · 1 警告</div></div>
+          <div class="card stat"><div class="stat-label">今日任务</div><div class="stat-val">24</div><div class="stat-foot"><span class="up">成功 22</span> · 失败 2</div></div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card">
+            <div class="card-head"><div class="card-title">容量水位 Top 5</div><button class="btn btn-sm" onclick="showPage('resources')">查看全部 →</button></div>
+            <div class="card-body">
+              <div id="capacityList"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">近 7 日容量趋势</div><span class="badge b-gray">自动刷新 5min</span></div>
+            <div class="card-body">
+              <div class="chart" id="capChart"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><div class="card-title">最近任务</div><button class="btn btn-sm" onclick="showPage('tasks')">任务中心 →</button></div>
+          <table><thead><tr><th>任务 ID</th><th>类型</th><th>目标资源</th><th>状态</th><th>进度</th><th>发起人</th><th>时间</th></tr></thead><tbody id="recentTasks"></tbody></table>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: BACKENDS ========== -->
+      <section class="page" id="page-backends">
+        <div class="page-head">
+          <div><div class="page-title">存储后端</div><div class="page-desc">已纳管的存储实例（Ceph / 本地 / NAS / 对象）</div></div>
+          <button class="btn btn-primary" onclick="openWizard('backend')">＋ 纳管后端</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="toolbar" style="padding:14px 16px;margin:0">
+              <input class="search" placeholder="搜索名称 / ID / 地址" id="backendSearch" oninput="renderBackends()">
+              <select class="select" onchange="renderBackends()" id="backendType"><option>全部类型</option><option>Ceph</option><option>本地存储</option><option>NFS</option><option>对象存储</option></select>
+            </div>
+            <table><thead><tr><th>名称</th><th>类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>操作</th></tr></thead><tbody id="backendTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: RESOURCES ========== -->
+      <section class="page" id="page-resources">
+        <div class="page-head">
+          <div><div class="page-title">资源管理</div><div class="page-desc">存储池、卷与配额</div></div>
+          <button class="btn btn-primary" onclick="openWizard('volume')">＋ 创建卷</button>
+        </div>
+        <div class="tabs">
+          <div class="tab active" data-tab="pool" onclick="switchResTab('pool')">存储池</div>
+          <div class="tab" data-tab="volume" onclick="switchResTab('volume')">卷</div>
+          <div class="tab" data-tab="quota" onclick="switchResTab('quota')">配额</div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <table><thead><tr><th id="resTh1">名称</th><th id="resTh2">所属后端</th><th>容量 / 已用</th><th>水位</th><th>状态</th><th>操作</th></tr></thead><tbody id="resTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: SNAPSHOTS ========== -->
+      <section class="page" id="page-snapshots">
+        <div class="page-head">
+          <div><div class="page-title">快照与备份</div><div class="page-desc">时间点副本与定时策略</div></div>
+          <button class="btn btn-primary" onclick="toast('新建快照策略向导（原型简化）')">＋ 新建策略</button>
+        </div>
+        <div class="grid g3">
+          <div class="card stat"><div class="stat-label">快照总数</div><div class="stat-val">156</div><div class="stat-foot">本周新增 12</div></div>
+          <div class="card stat"><div class="stat-label">快照占用</div><div class="stat-val">18.4 <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">占总容量 3.8%</div></div>
+          <div class="card stat"><div class="stat-label">定时策略</div><div class="stat-val">9</div><div class="stat-foot">8 启用 · 1 暂停</div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><div class="card-title">最近快照</div></div>
+          <table><thead><tr><th>快照名</th><th>源卷</th><th>大小</th><th>创建时间</th><th>保留至</th><th>状态</th></tr></thead><tbody>
+            <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-appdata-1204</td><td>appdata</td><td>820 GiB</td><td>2026-12-04 02:00</td><td>2026-12-19</td><td><span class="badge b-ok">就绪</span></td></tr>
+            <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-pgdata-1203</td><td>pgdata</td><td>1.2 TiB</td><td>2026-12-03 02:00</td><td>2026-12-18</td><td><span class="badge b-ok">就绪</span></td></tr>
+            <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-media-1202</td><td>media</td><td>340 GiB</td><td>2026-12-02 02:00</td><td>2026-12-17</td><td><span class="badge b-warn">创建中</span></td></tr>
+            <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-appdata-1201</td><td>appdata</td><td>810 GiB</td><td>2026-12-01 02:00</td><td>2026-12-16</td><td><span class="badge b-ok">就绪</span></td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: TASKS ========== -->
+      <section class="page" id="page-tasks">
+        <div class="page-head">
+          <div><div class="page-title">任务中心</div><div class="page-desc">全部异步操作与执行进度</div></div>
+          <button class="btn" onclick="toast('已刷新')">↻ 刷新</button>
+        </div>
+        <div class="tabs">
+          <div class="tab active" data-tt="all" onclick="switchTaskTab('all')">全部</div>
+          <div class="tab" data-tt="running" onclick="switchTaskTab('running')">进行中</div>
+          <div class="tab" data-tt="failed" onclick="switchTaskTab('failed')">失败</div>
+          <div class="tab" data-tt="done" onclick="switchTaskTab('done')">已完成</div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <table><thead><tr><th>任务 ID</th><th>类型</th><th>目标资源</th><th>状态</th><th>进度</th><th>发起人</th><th>时间</th><th></th></tr></thead><tbody id="taskTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: ALERTS ========== -->
+      <section class="page" id="page-alerts">
+        <div class="page-head">
+          <div><div class="page-title">告警中心</div><div class="page-desc">告警事件、规则与抑制策略</div></div>
+          <button class="btn" onclick="toast('规则配置（原型简化）')">⚙ 规则配置</button>
+        </div>
+        <div class="grid g3" style="margin-bottom:16px">
+          <div class="card stat"><div class="stat-label">严重</div><div class="stat-val" style="color:var(--danger)">2</div><div class="stat-foot">需立即处理</div></div>
+          <div class="card stat"><div class="stat-label">警告</div><div class="stat-val" style="color:var(--warn)">1</div><div class="stat-foot">关注趋势</div></div>
+          <div class="card stat"><div class="stat-label">今日已恢复</div><div class="stat-val" style="color:var(--ok)">7</div><div class="stat-foot">平均恢复 12min</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">活跃告警</div></div>
+          <table><thead><tr><th>级别</th><th>告警内容</th><th>关联资源</th><th>首次触发</th><th>持续</th><th>操作</th></tr></thead><tbody>
+            <tr><td><span class="badge b-danger">严重</span></td><td>容量水位超过 90%</td><td class="link" onclick="goResource('pool-ceph-a')">pool-ceph-a</td><td>12-04 09:12</td><td>2h 18m</td><td><button class="btn btn-sm" onclick="toast('已创建扩容任务')">扩容</button></td></tr>
+            <tr><td><span class="badge b-danger">严重</span></td><td>后端不可达</td><td class="link" onclick="showPage('backends')">nas-backup-01</td><td>12-04 08:45</td><td>2h 45m</td><td><button class="btn btn-sm" onclick="toast('已触发连通性检查')">检查</button></td></tr>
+            <tr><td><span class="badge b-warn">警告</span></td><td>OSD 数量低于预期</td><td class="link" onclick="goResource('ceph-prod')">ceph-prod</td><td>12-04 07:30</td><td>4h 02m</td><td><button class="btn btn-sm" onclick="toast('已查看详情')">详情</button></td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: AUDIT ========== -->
+      <section class="page" id="page-audit">
+        <div class="page-head">
+          <div><div class="page-title">审计日志</div><div class="page-desc">所有写操作的完整留痕</div></div>
+          <button class="btn" onclick="toast('CSV 导出已开始（原型简化）')">⬇ 导出 CSV</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="toolbar" style="padding:14px 16px;margin:0">
+              <input class="search" placeholder="搜索操作人 / 资源 / 操作" id="auditSearch" oninput="renderAudit()">
+              <select class="select"><option>全部操作</option><option>创建</option><option>删除</option><option>变更</option></select>
+              <select class="select"><option>全部时间</option><option>今天</option><option>近 7 天</option></select>
+            </div>
+            <table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>资源</th><th>结果</th><th>trace_id</th><th></th></tr></thead><tbody id="auditTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: USERS ========== -->
+      <section class="page" id="page-users">
+        <div class="page-head">
+          <div><div class="page-title">用户与角色</div><div class="page-desc">用户管理与权限矩阵</div></div>
+          <button class="btn btn-primary" onclick="toast('新建用户（原型简化）')">＋ 新建用户</button>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">用户列表</div></div>
+            <table><thead><tr><th>用户</th><th>角色</th><th>作用域</th><th>状态</th></tr></thead><tbody>
+              <tr><td>admin</td><td><span class="badge b-info">管理员</span></td><td>全局</td><td><span class="badge b-ok">启用</span></td></tr>
+              <tr><td>storage-01</td><td><span class="badge b-info">存储管理员</span></td><td>华北</td><td><span class="badge b-ok">启用</span></td></tr>
+              <tr><td>ops-01</td><td><span class="badge b-gray">运维工程师</span></td><td>全局</td><td><span class="badge b-ok">启用</span></td></tr>
+              <tr><td>auditor</td><td><span class="badge b-gray">审计员</span></td><td>全局</td><td><span class="badge b-ok">启用</span></td></tr>
+              <tr><td>viewer</td><td><span class="badge b-gray">只读观察员</span></td><td>华东</td><td><span class="badge b-warn">停用</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">角色权限矩阵</div></div>
+            <div class="card-body">
+              <table><thead><tr><th>权限</th><th>管理员</th><th>存储管理员</th><th>运维</th><th>只读</th></tr></thead><tbody>
+                <tr><td>查看资源</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                <tr><td>创建/删除卷</td><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
+                <tr><td>处理告警</td><td>✓</td><td>✓</td><td>✓</td><td>—</td></tr>
+                <tr><td>用户管理</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr><td>查看审计</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: SETTINGS ========== -->
+      <section class="page" id="page-settings">
+        <div class="page-head">
+          <div><div class="page-title">系统设置</div><div class="page-desc">采集、阈值、通知与部署信息（只读）</div></div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">采集与阈值</div></div>
+            <div class="card-body">
+              <div class="field"><label>容量采集周期</label><select class="select2"><option>5 分钟</option><option>1 分钟</option><option>15 分钟</option></select></div>
+              <div class="field"><label>容量告警水位（%）</label><input class="input" value="85"><div class="hint">超过该水位触发警告，90% 触发严重告警</div></div>
+              <div class="field"><label>审计保留期（天）</label><input class="input" value="180"><div class="hint">对齐 ADR-32；修改需管理员确认</div></div>
+              <button class="btn btn-primary" onclick="toast('设置已保存（原型）')">保存</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">部署信息（来自 deploy/，只读）</div><span class="badge b-gray">不可编辑</span></div>
+            <div class="card-body">
+              <table><tbody>
+                <tr><td style="color:var(--muted)">部署框架版本</td><td>deploy @ 5438f52</td></tr>
+                <tr><td style="color:var(--muted)">清单版本</td><td>v0.15</td></tr>
+                <tr><td style="color:var(--muted)">已部署组件</td><td>26 个 role</td></tr>
+                <tr><td style="color:var(--muted)">最近部署</td><td>2026-12-01</td></tr>
+                <tr><td style="color:var(--muted)">边界</td><td><span class="badge b-ok">本平台对 deploy/ 零修改</span></td></tr>
+              </tbody></table>
+              <div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:7px;font-size:12px;color:var(--muted)">
+                本平台仅读取部署结果，不修改 deploy/ 的代码、配置与脚本。部署操作请通过既有 CLI 执行。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: Wizard ========== -->
+<div class="mask" id="wizardMask">
+  <div class="modal" style="width:640px">
+    <div class="modal-head"><div class="modal-title" id="wizTitle">纳管存储后端</div><div class="close" onclick="closeWizard()">×</div></div>
+    <div class="modal-body">
+      <div class="steps" id="wizSteps"></div>
+      <div class="wiz-body" id="wizBody"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeWizard()">取消</button>
+      <button class="btn" id="wizPrev" onclick="wizPrev()" style="display:none">上一步</button>
+      <button class="btn btn-primary" id="wizNext" onclick="wizNext()">下一步</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== DRAWER: Task detail ========== -->
+<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="modal-head"><div class="modal-title" id="drawerTitle">任务详情</div><div class="close" onclick="closeDrawer()">×</div></div>
+  <div class="modal-body" id="drawerBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="proto-tag">交互原型 · PRD v0.1</div>
+
+<script>
+/* ============ DATA ============ */
+const BACKENDS=[
+  {id:'b-01',name:'ceph-prod',type:'Ceph',addr:'192.168.101.10:6789',cap:'240 TiB',used:78,status:'在线',ver:'17.2.6'},
+  {id:'b-02',name:'ceph-test',type:'Ceph',addr:'192.168.101.20:6789',cap:'80 TiB',used:45,status:'在线',ver:'17.2.6'},
+  {id:'b-03',name:'local-node01',type:'本地存储',addr:'192.168.101.31',cap:'32 TiB',used:92,status:'在线',ver:'—'},
+  {id:'b-04',name:'nas-backup-01',type:'NFS',addr:'192.168.101.40',cap:'60 TiB',used:63,status:'不可达',ver:'—'},
+  {id:'b-05',name:'obj-gateway',type:'对象存储',addr:'192.168.101.50:9000',cap:'40 TiB',used:28,status:'在线',ver:'RELEASE.2026'},
+  {id:'b-06',name:'local-node02',type:'本地存储',addr:'192.168.101.32',cap:'30 TiB',used:51,status:'在线',ver:'—'},
+];
+
+const POOLS=[
+  {id:'pool-ceph-a',name:'pool-ceph-a',backend:'ceph-prod',total:'120 TiB',used:94,status:'告警'},
+  {id:'pool-ceph-b',name:'pool-ceph-b',backend:'ceph-prod',total:'80 TiB',used:62,status:'正常'},
+  {id:'pool-local-1',name:'pool-local-1',backend:'local-node01',total:'32 TiB',used:92,status:'告警'},
+  {id:'pool-nfs-bak',name:'pool-nfs-bak',backend:'nas-backup-01',total:'60 TiB',used:63,status:'不可达'},
+];
+const VOLUMES=[
+  {id:'vol-appdata',name:'appdata',backend:'ceph-prod',total:'20 TiB',used:74,status:'正常'},
+  {id:'vol-pgdata',name:'pgdata',backend:'ceph-prod',total:'8 TiB',used:88,status:'正常'},
+  {id:'vol-media',name:'media',backend:'ceph-prod',total:'40 TiB',used:41,status:'正常'},
+  {id:'vol-localtmp',name:'local-tmp',backend:'local-node01',total:'4 TiB',used:96,status:'告警'},
+];
+const QUOTAS=[
+  {id:'q-team-a',name:'团队 A',backend:'ceph-prod',total:'30 TiB',used:81,status:'正常'},
+  {id:'q-team-b',name:'团队 B',backend:'ceph-prod',total:'25 TiB',used:55,status:'正常'},
+  {id:'q-backup',name:'备份组',backend:'nas-backup-01',total:'50 TiB',used:63,status:'不可达'},
+];
+
+const TASKS=[
+  {id:'T-2841',type:'创建卷',target:'vol-newdata',status:'running',progress:68,user:'storage-01',time:'12-04 10:32'},
+  {id:'T-2840',type:'扩容',target:'pool-ceph-a',status:'done',progress:100,user:'admin',time:'12-04 09:40'},
+  {id:'T-2839',type:'快照',target:'vol-appdata',status:'failed',progress:45,user:'storage-01',time:'12-04 08:15'},
+  {id:'T-2838',type:'纳管后端',target:'obj-gateway',status:'done',progress:100,user:'admin',time:'12-03 17:20'},
+  {id:'T-2837',type:'删除卷',target:'vol-oldtmp',status:'done',progress:100,user:'ops-01',time:'12-03 15:10'},
+  {id:'T-2836',type:'配额变更',target:'团队 A',status:'failed',progress:30,user:'admin',time:'12-03 14:02'},
+];
+
+const AUDIT=[
+  {time:'2026-12-04 10:32:11',user:'storage-01',op:'创建卷',res:'vol-newdata',result:'成功',trace:'a1b2c3d4'},
+  {time:'2026-12-04 09:40:02',user:'admin',op:'扩容',res:'pool-ceph-a',result:'成功',trace:'e5f6a7b8'},
+  {time:'2026-12-04 08:15:33',user:'storage-01',op:'快照',res:'vol-appdata',result:'失败',trace:'c9d0e1f2'},
+  {time:'2026-12-03 17:20:18',user:'admin',op:'纳管后端',res:'obj-gateway',result:'成功',trace:'b3c4d5e6'},
+  {time:'2026-12-03 15:10:44',user:'ops-01',op:'删除卷',res:'vol-oldtmp',result:'成功',trace:'f7a8b9c0'},
+  {time:'2026-12-03 14:02:09',user:'admin',op:'配额变更',res:'团队 A',result:'失败',trace:'d1e2f3a4'},
+];
+
+/* ============ STATE ============ */
+let wizType='backend', wizStep=0;
+const WIZ_BACKEND=[
+  {title:'基本信息',html:`<div class="field"><label>后端名称 <span class="req">*</span></label><input class="input" placeholder="如 ceph-prod-02" value="ceph-prod-02"></div>
+    <div class="field"><label>类型 <span class="req">*</span></label><select class="select2"><option>Ceph</option><option>本地存储</option><option>NFS</option><option>对象存储</option></select></div>
+    <div class="field"><label>所属站点</label><select class="select2"><option>华北 / 主站点</option><option>华东 / 灾备站点</option></select></div>`},
+  {title:'接入信息',html:`<div class="field"><label>接入地址 <span class="req">*</span></label><input class="input" placeholder="IP:PORT 或 URL" value="192.168.101.60:6789"></div>
+    <div class="field"><label>认证方式</label><select class="select2"><option>密钥文件</option><option>账号密码</option><option>免认证</option></select></div>
+    <div class="field"><label>凭据</label><input class="input" placeholder="加密存储，不明文展示" value="••••••••••••"></div>`},
+  {title:'连通性校验',html:`<div style="text-align:center;padding:30px 0">
+    <div style="font-size:36px;color:var(--ok)">✓</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">校验通过</div>
+    <div style="color:var(--muted);font-size:12px;line-height:2">API 可达：✓ &nbsp; 认证成功：✓<br>版本读取：17.2.6 &nbsp; 容量读取：✓</div>
+  </div>`},
+  {title:'完成',html:`<div style="text-align:center;padding:30px 0">
+    <div style="font-size:36px;color:var(--primary)">◈</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">准备就绪</div>
+    <div style="color:var(--muted);font-size:12px">将纳管 <b>ceph-prod-02</b>，采集周期 5 分钟。<br>纳管后可在总览看到其容量与健康状态。</div>
+  </div>`},
+];
+const WIZ_VOLUME=[
+  {title:'选择存储池',html:`<div class="field"><label>目标存储池 <span class="req">*</span></label><select class="select2"><option>pool-ceph-b (剩余 30 TiB)</option><option>pool-ceph-a (剩余 7 TiB · 告警)</option></select></div>
+    <div class="field"><label>所属后端</label><input class="input" value="ceph-prod" readonly style="background:#f8fafc"></div>`},
+  {title:'卷配置',html:`<div class="field"><label>卷名称 <span class="req">*</span></label><input class="input" placeholder="如 newdata" value="newdata"></div>
+    <div class="field"><label>容量 <span class="req">*</span></label><input class="input" value="2" style="display:inline-block;width:120px"> <span style="color:var(--muted)">TiB</span></div>
+    <div class="field"><label>描述</label><textarea class="textarea" rows="2" placeholder="可选">业务数据卷</textarea></div>`},
+  {title:'预览参数',html:`<div style="background:#f8fafc;border-radius:8px;padding:16px;font-size:13px;line-height:2.2">
+    <div>存储池：<b>pool-ceph-b</b></div><div>卷名称：<b>newdata</b></div>
+    <div>容量：<b>2 TiB</b></div><div>后端：<b>ceph-prod</b></div>
+    <div>操作类型：<b>创建卷</b></div>
+  </div><div class="hint" style="margin-top:10px">提交后将生成异步任务，可在任务中心跟踪进度。</div>`},
+  {title:'完成',html:`<div style="text-align:center;padding:30px 0"><div style="font-size:36px;color:var(--ok)">✓</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">任务已提交</div>
+    <div style="color:var(--muted);font-size:12px">任务 ID：T-2842<br>可在任务中心查看步骤时间线与实时日志。</div></div>`},
+];
+
+/* ============ NAV ============ */
+const PAGE_NAMES={dashboard:'总览',backends:'存储后端',resources:'资源管理',snapshots:'快照与备份',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===name));
+  document.getElementById('crumb').innerHTML='控制台 / <b>'+(PAGE_NAMES[name]||name)+'</b>';
+  if(location.hash!=='#'+name) history.replaceState(null,'','#'+name);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>{
+  const n=location.hash.replace('#','');
+  if(PAGE_NAMES[n]) showPage(n);
+});
+document.getElementById('nav').addEventListener('click',e=>{
+  const item=e.target.closest('.nav-item'); if(item) showPage(item.dataset.page);
+});
+
+/* ============ RENDER ============ */
+function pctClass(v){return v>=90?'danger':v>=80?'warn':''}
+function badgeStatus(s){
+  if(s==='在线'||s==='正常'||s==='就绪'||s==='成功') return '<span class="badge b-ok"><span class="dot-s d-ok"></span>'+s+'</span>';
+  if(s==='告警'||s==='警告'||s==='不可达'||s==='失败') return '<span class="badge b-danger"><span class="dot-s d-danger"></span>'+s+'</span>';
+  if(s==='创建中') return '<span class="badge b-warn"><span class="dot-s d-warn"></span>'+s+'</span>';
+  return '<span class="badge b-gray">'+s+'</span>';
+}
+function bar(v){return `<div class="bar" style="display:inline-block;width:80px;vertical-align:middle"><i class="${pctClass(v)}" style="width:${v}%"></i></div> <span style="font-size:12px;color:${v>=90?'var(--danger)':v>=80?'var(--warn)':'var(--muted)'}">${v}%</span>`}
+
+function renderDashboard(){
+  const caps=[...POOLS,...VOLUMES].sort((a,b)=>b.used-a.used).slice(0,5);
+  document.getElementById('capacityList').innerHTML=caps.map(x=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2f5">
+      <div style="flex:1"><div style="font-size:13px;font-weight:500">${x.name}</div><div style="font-size:11px;color:var(--muted)">${x.backend} · ${x.total}</div></div>
+      ${bar(x.used)}
+    </div>`).join('');
+  const heights=[38,42,45,44,52,58,61];
+  const labels=['11-29','11-30','12-01','12-02','12-03','12-04','今天'];
+  document.getElementById('capChart').innerHTML=heights.map((h,i)=>`
+    <div class="chart-col"><div class="chart-bar" style="height:${h}%" title="${labels[i]}: ${h}%"></div><div class="chart-lbl">${labels[i]}</div></div>`).join('');
+  document.getElementById('recentTasks').innerHTML=TASKS.slice(0,5).map(t=>taskRow(t,false)).join('');
+}
+function renderBackends(){
+  const q=(document.getElementById('backendSearch')?.value||'').toLowerCase();
+  const t=document.getElementById('backendType')?.value||'全部类型';
+  const list=BACKENDS.filter(b=>(!q||b.name.toLowerCase().includes(q)||b.addr.includes(q))&&(t==='全部类型'||b.type===t));
+  document.getElementById('backendTable').innerHTML=list.length?list.map(b=>`
+    <tr><td><span class="link" onclick="toast('后端详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
+    <td><span class="badge b-info">${b.type}</span></td><td style="font-family:monospace;font-size:12px">${b.addr}</td>
+    <td>${b.cap}</td><td>${badgeStatus(b.status)}</td><td>${b.ver}</td>
+    <td><button class="btn btn-sm" onclick="toast('已打开 ${b.name} 详情')">详情</button></td></tr>`).join('')
+    :`<tr><td colspan="7"><div class="empty"><div class="empty-icon">◈</div>无匹配结果</div></td></tr>`;
+}
+let resTab='pool';
+function switchResTab(t){
+  resTab=t;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));
+  document.getElementById('resTh1').textContent='名称';
+  document.getElementById('resTh2').textContent=t==='quota'?'适用对象':'所属后端';
+  renderResources();
+}
+function renderResources(){
+  const d=resTab==='pool'?POOLS:resTab==='volume'?VOLUMES:QUOTAS;
+  document.getElementById('resTable').innerHTML=d.map(x=>`
+    <tr><td><span class="link" onclick="toast('详情：${x.name}（原型简化）')">${x.name}</span><div style="font-size:11px;color:var(--muted)">${x.id}</div></td>
+    <td>${x.backend}</td><td>${x.total} / ${Math.round(parseFloat(x.total)*x.used/100)} TiB</td>
+    <td>${bar(x.used)}</td><td>${badgeStatus(x.status)}</td>
+    <td><button class="btn btn-sm" onclick="toast('详情：${x.name}')">详情</button>${resTab==='volume'?' <button class="btn btn-sm" onclick="toast(\'已创建快照任务（原型）\')">快照</button>':''}</td></tr>`).join('');
+}
+let taskFilter='all';
+function switchTaskTab(t){
+  taskFilter=t;
+  document.querySelectorAll('[data-tt]').forEach(x=>x.classList.toggle('active',x.dataset.tt===t));
+  renderTasks();
+}
+function taskStatus(s){
+  return s==='running'?'<span class="badge b-info"><span class="dot-s d-ok" style="background:var(--primary)"></span>进行中</span>'
+    :s==='done'?'<span class="badge b-ok">成功</span>'
+    :'<span class="badge b-danger">失败</span>';
+}
+function taskRow(t,withBtn=true){
+  return `<tr><td class="link" onclick="openTask('${t.id}')">${t.id}</td><td>${t.type}</td><td>${t.target}</td>
+    <td>${taskStatus(t.status)}</td><td>${bar(t.progress)}</td><td>${t.user}</td><td>${t.time}</td>
+    ${withBtn?`<td><button class="btn btn-sm" onclick="openTask('${t.id}')">详情</button></td>`:''}</tr>`;
+}
+function renderTasks(){
+  const d=TASKS.filter(t=>taskFilter==='all'||(taskFilter==='running'&&t.status==='running')||(taskFilter==='failed'&&t.status==='failed')||(taskFilter==='done'&&t.status==='done'));
+  document.getElementById('taskTable').innerHTML=d.length?d.map(t=>taskRow(t)).join(''):`<tr><td colspan="8"><div class="empty">无任务</div></td></tr>`;
+}
+function renderAudit(){
+  const q=(document.getElementById('auditSearch')?.value||'').toLowerCase();
+  const d=AUDIT.filter(a=>!q||Object.values(a).some(v=>String(v).toLowerCase().includes(q)));
+  document.getElementById('auditTable').innerHTML=d.map(a=>`
+    <tr><td style="font-family:monospace;font-size:12px">${a.time}</td><td>${a.user}</td><td>${a.op}</td>
+    <td class="link" onclick="toast('资源详情（原型简化）')">${a.res}</td>
+    <td>${a.result==='成功'?'<span class="badge b-ok">成功</span>':'<span class="badge b-danger">失败</span>'}</td>
+    <td style="font-family:monospace;font-size:11px;color:var(--muted)">${a.trace}</td>
+    <td><button class="btn btn-sm" onclick="toast('审计详情抽屉（原型简化）')">详情</button></td></tr>`).join('');
+}
+
+/* ============ MODALS ============ */
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2400);
+}
+function openWizard(type){
+  wizType=type; wizStep=0; renderWizard();
+  document.getElementById('wizardMask').classList.add('show');
+}
+function closeWizard(){document.getElementById('wizardMask').classList.remove('show')}
+function renderWizard(){
+  const steps=wizType==='backend'?WIZ_BACKEND:WIZ_VOLUME;
+  document.getElementById('wizTitle').textContent=wizType==='backend'?'纳管存储后端':'创建卷';
+  document.getElementById('wizSteps').innerHTML=steps.map((s,i)=>`
+    <div class="step ${i<wizStep?'done':i===wizStep?'active':''}">
+      <div class="step-num">${i<wizStep?'✓':i+1}</div><div class="step-label">${s.title}</div>
+      ${i<steps.length-1?'<div class="step-line"></div>':''}
+    </div>`).join('');
+  document.getElementById('wizBody').innerHTML=steps[wizStep].html;
+  document.getElementById('wizPrev').style.display=wizStep>0?'inline-flex':'none';
+  document.getElementById('wizNext').textContent=wizStep===steps.length-1?'完成':'下一步';
+}
+function wizNext(){
+  const steps=wizType==='backend'?WIZ_BACKEND:WIZ_VOLUME;
+  if(wizStep<steps.length-1){wizStep++;renderWizard()}
+  else{closeWizard();toast(wizType==='backend'?'纳管任务已提交，可在任务中心查看':'创建任务已提交，任务 ID：T-2842')}
+}
+function wizPrev(){if(wizStep>0){wizStep--;renderWizard()}}
+function openTask(id){
+  const t=TASKS.find(x=>x.id===id)||TASKS[0];
+  document.getElementById('drawerTitle').textContent='任务详情 · '+t.id;
+  const steps=[
+    {cls:'ok',title:'接收任务',meta:t.time+' · 调度器'},
+    {cls:'ok',title:'参数校验',meta:'通过 · 3 项参数'},
+    {cls:t.status==='failed'?'fail':'ok',title:t.type,meta:t.status==='failed'?'失败：目标资源不可达':'执行成功'},
+    {cls:t.status==='running'?'run':t.status==='done'?'ok':'gray',title:'结果确认',meta:t.status==='running'?'等待中':t.status==='done'?'已确认':'已跳过'},
+  ];
+  document.getElementById('drawerBody').innerHTML=`
+    <div class="card" style="box-shadow:none;margin-bottom:16px"><div class="card-body">
+      <table><tbody>
+        <tr><td style="color:var(--muted);width:90px">类型</td><td>${t.type}</td></tr>
+        <tr><td style="color:var(--muted)">目标资源</td><td>${t.target}</td></tr>
+        <tr><td style="color:var(--muted)">状态</td><td>${taskStatus(t.status)}</td></tr>
+        <tr><td style="color:var(--muted)">发起人</td><td>${t.user}</td></tr>
+        <tr><td style="color:var(--muted)">创建时间</td><td>2026-${t.time}</td></tr>
+      </tbody></table>
+    </div></div>
+    <div style="font-weight:600;margin-bottom:14px">执行时间线</div>
+    <div class="timeline">${steps.map(s=>`<div class="tl-item ${s.cls}"><div class="tl-dot"></div><div class="tl-title">${s.title}</div><div class="tl-meta">${s.meta}</div></div>`).join('')}</div>
+    <div style="font-weight:600;margin:16px 0 10px">实时日志</div>
+    <pre style="background:#0f172a;color:#94a3b8;padding:14px;border-radius:8px;font-size:11px;line-height:1.7;overflow:auto">[10:32:01] INFO  接收任务 ${t.id}
+[10:32:02] INFO  参数校验通过
+[10:32:03] INFO  开始执行 ${t.type}
+[10:32:04] INFO  连接后端 ceph-prod:6789
+[10:32:05] ${t.status==='failed'?'ERROR 目标资源不可达':'INFO  操作完成'}
+[10:32:06] INFO  写入审计 trace_id=a1b2c3d4</pre>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn" onclick="toast('已重试（原型）')">↻ 重试</button>
+      <button class="btn btn-danger" onclick="toast('已取消（原型）')">取消任务</button>
+    </div>`;
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('drawerMask').classList.add('show');
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('show');
+  document.getElementById('drawerMask').classList.remove('show');
+}
+function goResource(id){showPage('resources');toast('已定位到资源：'+id)}
+
+/* ============ INIT ============ */
+renderDashboard();renderBackends();renderResources();renderTasks();renderAudit();
+const initPage=location.hash.replace('#','');
+if(PAGE_NAMES[initPage]) showPage(initPage);
+</script>
+</body>
+</html>
