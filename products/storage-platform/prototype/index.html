@@ -187,14 +187,19 @@ tbody tr:hover{background:#fafbfc}
       <div class="nav-group">
         <div class="nav-title">全局</div>
         <div class="nav-item active" data-page="dashboard"><span class="ico">▦</span>总览</div>
-        <div class="nav-item" data-page="backends"><span class="ico">◈</span>存储后端</div>
+        <div class="nav-item" data-page="clusters"><span class="ico">◈</span>集群管理</div>
         <div class="nav-item" data-page="resources"><span class="ico">▤</span>资源管理</div>
         <div class="nav-item" data-page="snapshots"><span class="ico">◷</span>快照与备份</div>
       </div>
       <div class="nav-group">
+        <div class="nav-title">集群内</div>
+        <div class="nav-item" data-page="servers"><span class="ico">▣</span>服务器管理</div>
+        <div class="nav-item" data-page="osds"><span class="ico">◉</span>OSD 管理</div>
+        <div class="nav-item" data-page="cluster-settings"><span class="ico">⚙</span>集群设置</div>
+      </div>
+      <div class="nav-group">
         <div class="nav-title">运维</div>
         <div class="nav-item" data-page="monitor"><span class="ico">◫</span>监控面板<span style="font-size:10px;color:#64748b;margin-left:2px">Grafana</span></div>
-        <div class="nav-item" data-page="servers"><span class="ico">▣</span>服务器</div>
         <div class="nav-item" data-page="tasks"><span class="ico">▶</span>任务中心</div>
         <div class="nav-item" data-page="alerts"><span class="ico">⚠</span>告警中心<span class="badge">3</span></div>
         <div class="nav-item" data-page="audit"><span class="ico">≡</span>审计日志</div>
@@ -221,6 +226,7 @@ tbody tr:hover{background:#fafbfc}
         <select id="clusterSelect" onchange="onClusterChange()" title="Cluster"><option value="all">全部 Cluster</option></select>
       </div>
       <div class="top-right">
+        <button class="btn btn-primary btn-sm" onclick="openWizard('cluster')">＋ 新建集群</button>
         <div class="icon-btn" onclick="toast('暂无新消息')">🔔<span class="dot"></span></div>
         <div class="icon-btn" onclick="showPage('settings')">⚙</div>
         <div class="user"><div class="avatar">管</div><span>管理员</span></div>
@@ -237,7 +243,7 @@ tbody tr:hover{background:#fafbfc}
           </div>
         </div>
         <div class="grid g4">
-          <div class="card stat"><div class="stat-label">存储后端</div><div class="stat-val">8</div><div class="stat-foot"><span class="up">● 7 在线</span> · 1 不可达</div></div>
+          <div class="card stat"><div class="stat-label">集群</div><div class="stat-val">7</div><div class="stat-foot"><span class="up">● 6 在线</span> · 1 不可达</div></div>
           <div class="card stat"><div class="stat-label">总容量</div><div class="stat-val">482 <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">已用 296 TiB · <span style="color:var(--warn)">水位 61%</span></div></div>
           <div class="card stat"><div class="stat-label">活跃告警</div><div class="stat-val" style="color:var(--danger)">3</div><div class="stat-foot">2 严重 · 1 警告</div></div>
           <div class="card stat"><div class="stat-label">今日任务</div><div class="stat-val">24</div><div class="stat-foot"><span class="up">成功 22</span> · 失败 2</div></div>
@@ -262,22 +268,102 @@ tbody tr:hover{background:#fafbfc}
         </div>
       </section>
 
-      <!-- ========== PAGE: BACKENDS ========== -->
-      <section class="page" id="page-backends">
+      <!-- ========== PAGE: CLUSTERS ========== -->
+      <section class="page" id="page-clusters">
         <div class="page-head">
-          <div><div class="page-title">存储后端</div><div class="page-desc">已纳管的存储实例（块存储 / 对象存储 / 文件存储）</div></div>
-          <button class="btn btn-primary" onclick="openWizard('backend')">＋ 纳管后端</button>
+          <div><div class="page-title">集群管理</div><div class="page-desc">按 Region / Zone / Cluster 组织；每个集群带存储类型属性</div></div>
+          <div class="toolbar" style="margin:0">
+            <button class="btn" onclick="openWizard('backend')">＋ 纳管已有集群</button>
+            <button class="btn btn-primary" onclick="openWizard('cluster')">＋ 新建集群</button>
+          </div>
         </div>
         <div class="card">
           <div class="card-body" style="padding:0">
             <div class="toolbar" style="padding:14px 16px;margin:0">
-              <input class="search" placeholder="搜索名称 / ID / 地址" id="backendSearch" oninput="renderBackends()">
-              <select class="select" onchange="renderBackends()" id="backendType"><option>全部类型</option><option>块存储</option><option>对象存储</option><option>文件存储</option></select>
+              <input class="search" placeholder="搜索集群名 / ID / 地址" id="clusterSearch" oninput="renderClusters()">
+              <select class="select" onchange="renderClusters()" id="clusterType"><option>全部类型</option><option>块存储</option><option>对象存储</option><option>文件存储</option></select>
             </div>
-            <table><thead><tr><th>名称</th><th>类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>集群</th><th>操作</th></tr></thead><tbody id="backendTable"></tbody></table>
+            <table><thead><tr><th>集群名</th><th>存储类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>Region / Zone</th><th>操作</th></tr></thead><tbody id="clusterTable"></tbody></table>
           </div>
         </div>
       </section>
+
+      <!-- ========== PAGE: NEW CLUSTER WIZARD ENTRY (results) ========== -->
+      <section class="page" id="page-cluster-settings">
+        <div class="page-head">
+          <div><div class="page-title">集群设置</div><div class="page-desc">当前集群的配置与健康详情</div></div>
+          <span class="badge b-info">ceph-prod</span>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">集群配置</div><span class="badge b-ok">健康</span></div>
+            <div class="card-body">
+              <table><tbody>
+                <tr><td style="color:var(--muted);width:140px">集群名称</td><td>ceph-prod</td></tr>
+                <tr><td style="color:var(--muted)">存储类型</td><td><span class="badge b-info">块存储</span></td></tr>
+                <tr><td style="color:var(--muted)">Ceph 版本</td><td>17.2.6 (quincy)</td></tr>
+                <tr><td style="color:var(--muted)">cephadm 通道</td><td>Agent（零 SSH）</td></tr>
+                <tr><td style="color:var(--muted)">默认副本数</td><td>3</td></tr>
+                <tr><td style="color:var(--muted)">PG 自动缩放</td><td>开启</td></tr>
+                <tr><td style="color:var(--muted)">Monitor quorum</td><td>3/3</td></tr>
+                <tr><td style="color:var(--muted)">来源</td><td><span class="badge b-gray">平台新建</span></td></tr>
+              </tbody></table>
+              <button class="btn btn-sm" style="margin-top:14px" onclick="toast('配置已保存（原型）')">保存配置</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">健康概览</div><button class="btn btn-sm" onclick="showPage('monitor')">查看 Grafana →</button></div>
+            <div class="card-body">
+              <div class="grid g2" style="gap:10px">
+                <div class="card stat" style="box-shadow:none"><div class="stat-label">HEALTH</div><div class="stat-val" style="font-size:18px;color:var(--ok)">HEALTH_OK</div></div>
+                <div class="card stat" style="box-shadow:none"><div class="stat-label">PG 状态</div><div class="stat-val" style="font-size:18px">512 active+clean</div></div>
+                <div class="card stat" style="box-shadow:none"><div class="stat-label">OSD</div><div class="stat-val" style="font-size:18px">12 / 12 up</div></div>
+                <div class="card stat" style="box-shadow:none"><div class="stat-label">服务器</div><div class="stat-val" style="font-size:18px">5 节点</div></div>
+              </div>
+              <div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:7px;font-size:12px;color:var(--muted)">
+                部署信息由 <code>deploy/</code> 提供（只读）；Ceph 集群层操作由平台直接调用 cephadm，二者边界清晰。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: SERVER MANAGEMENT ========== -->
+      <section class="page" id="page-servers">
+        <div class="page-head">
+          <div><div class="page-title">服务器管理</div><div class="page-desc">集群内节点：加入 / 移除，OSD 分布与基本信息</div></div>
+          <button class="btn btn-primary" onclick="openWizard('addserver')">＋ 添加服务器</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">节点列表</div><span class="badge b-gray">只读硬件信息 · 节点操作经 cephadm</span></div>
+          <div class="card-body" style="padding:0">
+            <table><thead><tr><th>主机名</th><th>IP</th><th>角色</th><th>OSD 数</th><th>CPU</th><th>内存</th><th>根分区</th><th>时间同步</th><th>Agent</th><th>操作</th></tr></thead><tbody id="serverMgmtTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: OSD MANAGEMENT ========== -->
+      <section class="page" id="page-osds">
+        <div class="page-head">
+          <div><div class="page-title">OSD 管理</div><div class="page-desc">对象存储守护进程：状态、权重、磁盘分布</div></div>
+          <div class="toolbar" style="margin:0">
+            <button class="btn" onclick="toast('已刷新 OSD 状态（原型）')">↻ 刷新</button>
+            <button class="btn btn-primary" onclick="toast('新增 OSD：选择主机与磁盘（原型）')">＋ 新增 OSD</button>
+          </div>
+        </div>
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card stat"><div class="stat-label">OSD 总数</div><div class="stat-val">12</div><div class="stat-foot"><span class="up">12 in / 12 up</span></div></div>
+          <div class="card stat"><div class="stat-label">已用容量</div><div class="stat-val">187 <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">总 240 TiB · 78%</div></div>
+          <div class="card stat"><div class="stat-label">异常 OSD</div><div class="stat-val" style="color:var(--warn)">1</div><div class="stat-foot">osd.7 out</div></div>
+          <div class="card stat"><div class="stat-label">最近变更</div><div class="stat-val">3</div><div class="stat-foot">近 7 日（均可审计）</div></div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <table><thead><tr><th>OSD</th><th>所在主机</th><th>磁盘</th><th>容量</th><th>状态</th><th>权重</th><th>使用率</th><th>操作</th></tr></thead><tbody id="osdTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
 
       <!-- ========== PAGE: RESOURCES ========== -->
       <section class="page" id="page-resources">
@@ -294,7 +380,7 @@ tbody tr:hover{background:#fafbfc}
         </div>
         <div class="card">
           <div class="card-body" style="padding:0">
-            <table><thead><tr><th id="resTh1">名称</th><th id="resTh2">所属后端</th><th>容量 / 已用</th><th>水位</th><th>状态</th><th>集群</th><th>操作</th></tr></thead><tbody id="resTable"></tbody></table>
+            <table><thead><tr><th id="resTh1">名称</th><th id="resTh2">所属集群</th><th>容量 / 已用</th><th>水位</th><th>状态</th><th>集群</th><th>操作</th></tr></thead><tbody id="resTable"></tbody></table>
           </div>
         </div>
       </section>
@@ -354,26 +440,6 @@ tbody tr:hover{background:#fafbfc}
               </div>
               <div class="gf-note">面板通过 iframe 内嵌，集群变量由平台注入；此处为原型示意，不加载真实 Grafana。</div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========== PAGE: SERVERS ========== -->
-      <section class="page" id="page-servers">
-        <div class="page-head">
-          <div><div class="page-title">服务器</div><div class="page-desc">主机基本信息：CPU / 内存 / 磁盘 / 网络 / 时间同步 / Agent</div></div>
-          <button class="btn" onclick="toast('已刷新（原型）')">↻ 刷新</button>
-        </div>
-        <div class="grid g4" style="margin-bottom:16px">
-          <div class="card stat"><div class="stat-label">主机总数</div><div class="stat-val">12</div><div class="stat-foot"><span class="up">11 在线</span> · 1 离线</div></div>
-          <div class="card stat"><div class="stat-label">Agent 在线</div><div class="stat-val">11</div><div class="stat-foot">覆盖率 91.7%</div></div>
-          <div class="card stat"><div class="stat-label">时间同步</div><div class="stat-val">11<span style="font-size:14px;color:var(--muted)">/12</span></div><div class="stat-foot">1 台偏移超限</div></div>
-          <div class="card stat"><div class="stat-label">磁盘告警</div><div class="stat-val" style="color:var(--warn)">2</div><div class="stat-foot">根分区水位 &gt;85%</div></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div class="card-title">主机列表</div><span class="badge b-gray">只读 · 不在此修改服务器配置</span></div>
-          <div class="card-body" style="padding:0">
-            <table><thead><tr><th>主机名</th><th>IP</th><th>角色</th><th>CPU</th><th>内存</th><th>根分区</th><th>时间同步</th><th>Agent</th><th></th></tr></thead><tbody id="serverTable"></tbody></table>
           </div>
         </div>
       </section>
@@ -560,7 +626,7 @@ tbody tr:hover{background:#fafbfc}
 <!-- ========== MODAL: Wizard ========== -->
 <div class="mask" id="wizardMask">
   <div class="modal" style="width:640px">
-    <div class="modal-head"><div class="modal-title" id="wizTitle">纳管存储后端</div><div class="close" onclick="closeWizard()">×</div></div>
+    <div class="modal-head"><div class="modal-title" id="wizTitle">向导</div><div class="close" onclick="closeWizard()">×</div></div>
     <div class="modal-body">
       <div class="steps" id="wizSteps"></div>
       <div class="wiz-body" id="wizBody"></div>
@@ -581,7 +647,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.3</div>
+<div class="proto-tag">交互原型 · PRD v0.4</div>
 
 <script>
 /* ============ DATA ============ */
@@ -647,11 +713,26 @@ const QUOTAS=[
   {id:'q-bak',name:'备份组',backend:'obj-s3-02',total:'50 TiB',used:63,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
 ];
 
+const OSDS=[
+  {id:0,host:'node-01',disk:'/dev/sdb',cap:'2 TiB',in:true,up:true,weight:'1.00',used:72,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:1,host:'node-01',disk:'/dev/sdc',cap:'2 TiB',in:true,up:true,weight:'1.00',used:68,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:2,host:'node-02',disk:'/dev/sdb',cap:'2 TiB',in:true,up:true,weight:'1.00',used:81,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:3,host:'node-02',disk:'/dev/sdc',cap:'2 TiB',in:true,up:true,weight:'1.00',used:75,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:4,host:'node-03',disk:'/dev/sdb',cap:'2 TiB',in:true,up:true,weight:'1.00',used:64,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:5,host:'node-03',disk:'/dev/sdc',cap:'2 TiB',in:true,up:true,weight:'1.00',used:70,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:6,host:'node-04',disk:'/dev/sdb',cap:'4 TiB',in:true,up:true,weight:'2.00',used:88,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:7,host:'node-04',disk:'/dev/sdc',cap:'4 TiB',in:false,up:true,weight:'2.00',used:45,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:8,host:'node-05',disk:'/dev/sdb',cap:'4 TiB',in:true,up:true,weight:'2.00',used:86,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:9,host:'node-05',disk:'/dev/sdc',cap:'4 TiB',in:true,up:true,weight:'2.00',used:79,cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:10,host:'tst-01',disk:'/dev/sdb',cap:'1 TiB',in:true,up:true,weight:'1.00',used:42,cluster:'test',region:'r-north',zone:'z-north-1'},
+  {id:11,host:'bk-01',disk:'/dev/sdb',cap:'2 TiB',in:true,up:true,weight:'1.00',used:55,cluster:'backup',region:'r-east',zone:'z-east-1'},
+];
+
 const TASKS=[
   {id:'T-2841',type:'创建卷',target:'vol-newdata',status:'running',progress:68,user:'storage-01',time:'12-04 10:32'},
   {id:'T-2840',type:'扩容',target:'pool-ceph-a',status:'done',progress:100,user:'admin',time:'12-04 09:40'},
   {id:'T-2839',type:'快照',target:'vol-appdata',status:'failed',progress:45,user:'storage-01',time:'12-04 08:15'},
-  {id:'T-2838',type:'纳管后端',target:'obj-gateway',status:'done',progress:100,user:'admin',time:'12-03 17:20'},
+  {id:'T-2838',type:'纳管集群',target:'obj-gateway',status:'done',progress:100,user:'admin',time:'12-03 17:20'},
   {id:'T-2837',type:'删除卷',target:'vol-oldtmp',status:'done',progress:100,user:'ops-01',time:'12-03 15:10'},
   {id:'T-2836',type:'配额变更',target:'团队 A',status:'failed',progress:30,user:'admin',time:'12-03 14:02'},
 ];
@@ -660,7 +741,7 @@ const AUDIT=[
   {time:'2026-12-04 10:32:11',user:'storage-01',op:'创建卷',res:'vol-newdata',result:'成功',trace:'a1b2c3d4'},
   {time:'2026-12-04 09:40:02',user:'admin',op:'扩容',res:'pool-ceph-a',result:'成功',trace:'e5f6a7b8'},
   {time:'2026-12-04 08:15:33',user:'storage-01',op:'快照',res:'vol-appdata',result:'失败',trace:'c9d0e1f2'},
-  {time:'2026-12-03 17:20:18',user:'admin',op:'纳管后端',res:'obj-gateway',result:'成功',trace:'b3c4d5e6'},
+  {time:'2026-12-03 17:20:18',user:'admin',op:'纳管集群',res:'obj-gateway',result:'成功',trace:'b3c4d5e6'},
   {time:'2026-12-03 15:10:44',user:'ops-01',op:'删除卷',res:'vol-oldtmp',result:'成功',trace:'f7a8b9c0'},
   {time:'2026-12-03 14:02:09',user:'admin',op:'配额变更',res:'团队 A',result:'失败',trace:'d1e2f3a4'},
 ];
@@ -687,7 +768,7 @@ const WIZ_BACKEND=[
 ];
 const WIZ_VOLUME=[
   {title:'选择存储池',html:`<div class="field"><label>目标存储池 <span class="req">*</span></label><select class="select2"><option>pool-ceph-b (剩余 30 TiB)</option><option>pool-ceph-a (剩余 7 TiB · 告警)</option></select></div>
-    <div class="field"><label>所属后端</label><input class="input" value="ceph-prod" readonly style="background:#f8fafc"></div>`},
+    <div class="field"><label>所属集群</label><input class="input" value="ceph-prod" readonly style="background:#f8fafc"></div>`},
   {title:'卷配置',html:`<div class="field"><label>卷名称 <span class="req">*</span></label><input class="input" placeholder="如 newdata" value="newdata"></div>
     <div class="field"><label>容量 <span class="req">*</span></label><input class="input" value="2" style="display:inline-block;width:120px"> <span style="color:var(--muted)">TiB</span></div>
     <div class="field"><label>描述</label><textarea class="textarea" rows="2" placeholder="可选">业务数据卷</textarea></div>`},
@@ -701,8 +782,51 @@ const WIZ_VOLUME=[
     <div style="color:var(--muted);font-size:12px">任务 ID：T-2842<br>可在任务中心查看步骤时间线与实时日志。</div></div>`},
 ];
 
+const WIZ_CLUSTER=[
+  {title:'位置与命名',html:`<div class="field"><label>Region <span class="req">*</span></label><select class="select2"><option>华北 Region</option><option>华东 Region</option></select></div>
+    <div class="field"><label>Zone <span class="req">*</span></label><select class="select2"><option>华北一区</option><option>华北二区</option></select></div>
+    <div class="field"><label>集群名称 <span class="req">*</span></label><input class="input" value="ceph-new-01"></div>`},
+  {title:'存储类型',html:`<div class="field"><label>类型 <span class="req">*</span></label><select class="select2"><option>块存储（Ceph RBD）</option><option>对象存储（S3）</option><option>文件存储（NFS）</option></select></div>
+    <div class="field"><label>Ceph 版本</label><select class="select2"><option>17.2.6 quincy</option><option>18.2.x reef</option></select></div>
+    <div class="field"><label>副本数</label><select class="select2"><option>3（默认）</option><option>2（测试环境）</option></select></div>`},
+  {title:'选择服务器',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:10px">勾选要加入集群的服务器（需已完成 OS 初始化）</div>
+    <label style="display:block;padding:8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px"><input type="checkbox" checked> node-01　192.168.101.11　8C/64G</label>
+    <label style="display:block;padding:8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px"><input type="checkbox" checked> node-02　192.168.101.12　8C/64G</label>
+    <label style="display:block;padding:8px;border:1px solid var(--line);border-radius:6px"><input type="checkbox" checked> node-03　192.168.101.13　8C/64G</label>`},
+  {title:'前置检查',html:`<div style="text-align:center;padding:30px 0">
+    <div style="font-size:36px;color:var(--ok)">✓</div><div style="font-size:15px;font-weight:600;margin:10px 0">全部检查通过</div>
+    <div style="color:var(--muted);font-size:12px;line-height:2">OS 基线 ✓　时钟同步 ✓　内核参数 ✓<br>网络连通 ✓　磁盘可用 ✓　端口空闲 ✓</div>
+  </div>`},
+  {title:'配置确认',html:`<div style="background:#f8fafc;border-radius:8px;padding:16px;font-size:13px;line-height:2.2">
+    <div>集群名：<b>ceph-new-01</b>　位置：<b>华北 / 华北一区</b></div>
+    <div>类型：<b>块存储</b>　版本：<b>17.2.6</b>　副本数：<b>3</b></div>
+    <div>服务器：<b>3 台</b>　执行方式：<b>平台直接调 cephadm</b></div>
+  </div>`},
+  {title:'部署执行',html:`<div style="padding:20px 0">
+    <div style="font-size:13px;margin-bottom:14px">正在通过 cephadm 部署…</div>
+    <div class="timeline">
+      <div class="tl-item ok"><div class="tl-dot"></div><div class="tl-title">bootstrap 初始化</div><div class="tl-meta">完成 · 3s</div></div>
+      <div class="tl-item ok"><div class="tl-dot"></div><div class="tl-title">部署 monitor / mgr</div><div class="tl-meta">完成 · 18s</div></div>
+      <div class="tl-item run"><div class="tl-dot"></div><div class="tl-title">部署初始 OSD</div><div class="tl-meta">进行中 · 2/3</div></div>
+    </div></div>`},
+  {title:'验收',html:`<div style="text-align:center;padding:30px 0"><div style="font-size:36px;color:var(--ok)">✓</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">集群创建完成</div>
+    <div style="color:var(--muted);font-size:12px">HEALTH_OK · 3 monitor · 3 OSD in/up<br>可在集群管理与 OSD 管理中查看。</div></div>`},
+];
+const WIZ_ADDSERVER=[
+  {title:'选择服务器',html:`<div class="field"><label>主机 <span class="req">*</span></label><select class="select2"><option>node-06（192.168.101.16）</option><option>node-07（192.168.101.17）</option></select></div>
+    <div class="field"><label>加入角色</label><select class="select2"><option>OSD 节点</option><option>monitor</option></select></div>`},
+  {title:'前置检查',html:`<div style="text-align:center;padding:30px 0"><div style="font-size:36px;color:var(--ok)">✓</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">检查通过</div><div style="color:var(--muted);font-size:12px">OS ✓ 时钟 ✓ 磁盘 ✓ 网络 ✓</div></div>`},
+  {title:'完成',html:`<div style="text-align:center;padding:30px 0"><div style="font-size:36px;color:var(--primary)">▣</div>
+    <div style="font-size:15px;font-weight:600;margin:10px 0">准备加入集群</div>
+    <div style="color:var(--muted);font-size:12px">将经 cephadm 加入 node-06 并部署 OSD。</div></div>`},
+];
+const WIZARDS={backend:WIZ_BACKEND,volume:WIZ_VOLUME,cluster:WIZ_CLUSTER,addserver:WIZ_ADDSERVER};
+const WIZ_TITLES={backend:'纳管已有集群',volume:'创建卷',cluster:'新建集群',addserver:'添加服务器'};
+
 /* ============ NAV ============ */
-const PAGE_NAMES={dashboard:'总览',backends:'存储后端',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',servers:'服务器',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
+const PAGE_NAMES={dashboard:'总览',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
 let currentRegion='all',currentZone='all',currentCluster='all';
 /* 按 Region / Zone / Cluster 三级过滤任意资源 */
 function inScope(x){
@@ -720,7 +844,7 @@ function scopeLabel(){
 function refreshScope(){
   document.getElementById('monitorCluster').textContent=currentCluster==='all'?(currentZone==='all'?(currentRegion==='all'?'全部集群':HIERARCHY[currentRegion].name):HIERARCHY[currentRegion].zones[currentZone]?.name):currentCluster;
   document.getElementById('gfCluster').textContent=document.getElementById('monitorCluster').textContent;
-  renderBackends();renderResources();renderServers();
+  renderClusters();renderResources();renderServerMgmt();renderOSDs();
 }
 function fillZones(){
   const zs=document.getElementById('zoneSelect');
@@ -794,27 +918,28 @@ function renderDashboard(){
     <div class="chart-col"><div class="chart-bar" style="height:${h}%" title="${labels[i]}: ${h}%"></div><div class="chart-lbl">${labels[i]}</div></div>`).join('');
   document.getElementById('recentTasks').innerHTML=TASKS.slice(0,5).map(t=>taskRow(t,false)).join('');
 }
-function renderBackends(){
-  const q=(document.getElementById('backendSearch')?.value||'').toLowerCase();
-  const t=document.getElementById('backendType')?.value||'全部类型';
+function renderClusters(){
+  const q=(document.getElementById('clusterSearch')?.value||'').toLowerCase();
+  const t=document.getElementById('clusterType')?.value||'全部类型';
   const list=BACKENDS.filter(b=>
     (!q||b.name.toLowerCase().includes(q)||b.addr.includes(q))&&
     (t==='全部类型'||b.type===t)&&
     inScope(b));
-  document.getElementById('backendTable').innerHTML=list.length?list.map(b=>`
-    <tr><td><span class="link" onclick="toast('后端详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
+  document.getElementById('clusterTable').innerHTML=list.length?list.map(b=>`
+    <tr><td><span class="link" onclick="toast('集群详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
     <td><span class="badge ${b.type==='块存储'?'b-info':b.type==='对象存储'?'b-ok':'b-warn'}">${b.type}</span></td>
     <td style="font-family:monospace;font-size:12px">${b.addr}</td>
-    <td>${b.cap}</td><td>${badgeStatus(b.status)}</td><td>${b.ver}</td><td>${b.cluster}</td>
-    <td><button class="btn btn-sm" onclick="toast('已打开 ${b.name} 详情')">详情</button></td></tr>`).join('')
-    :`<tr><td colspan="8"><div class="empty"><div class="empty-icon">◈</div>无匹配结果（当前集群/类型下无后端）</div></td></tr>`;
+    <td>${b.cap}</td><td>${badgeStatus(b.status)}</td><td>${b.ver}</td>
+    <td>${HIERARCHY[b.region]?.name||'—'} / ${HIERARCHY[b.region]?.zones[b.zone]?.name||'—'}</td>
+    <td><button class="btn btn-sm" onclick="showPage('cluster-settings')">设置</button></td></tr>`).join('')
+    :`<tr><td colspan="8"><div class="empty"><div class="empty-icon">◈</div>无匹配集群（当前范围/类型下）</div></td></tr>`;
 }
 let resTab='pool';
 function switchResTab(t){
   resTab=t;
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));
   document.getElementById('resTh1').textContent='名称';
-  document.getElementById('resTh2').textContent=t==='quota'?'适用对象':'所属后端';
+  document.getElementById('resTh2').textContent=t==='quota'?'适用对象':'所属集群';
   renderResources();
 }
 function renderResources(){
@@ -827,14 +952,27 @@ function renderResources(){
     <td><button class="btn btn-sm" onclick="toast('详情：${x.name}')">详情</button>${resTab==='volume'?' <button class="btn btn-sm" onclick="toast(\'已创建快照任务（原型）\')">快照</button>':''}</td></tr>`).join('')
     :`<tr><td colspan="7"><div class="empty">当前集群下无资源</div></td></tr>`;
 }
-function renderServers(){
+function renderServerMgmt(){
   const list=SERVERS.filter(inScope);
-  document.getElementById('serverTable').innerHTML=list.map(s=>`
+  const osdCount=n=>OSDS.filter(o=>o.host===n).length;
+  document.getElementById('serverMgmtTable').innerHTML=list.length?list.map(s=>`
     <tr><td><b>${s.name}</b></td><td style="font-family:monospace;font-size:12px">${s.ip}</td><td>${s.role}</td>
-    <td>${s.cpu}</td><td>${s.mem}</td><td>${bar(s.disk)}</td>
+    <td>${osdCount(s.name)}</td><td>${s.cpu}</td><td>${s.mem}</td><td>${bar(s.disk)}</td>
     <td>${s.sync==='正常'?'<span class="badge b-ok">正常</span>':'<span class="badge b-danger">偏移超限</span>'}</td>
     <td>${s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>'}</td>
-    <td><button class="btn btn-sm" onclick="toast('服务器详情：${s.name}（原型）')">详情</button></td></tr>`).join('');
+    <td><button class="btn btn-sm" onclick="toast('节点 ${s.name} 详情（原型）')">详情</button>
+        <button class="btn btn-sm btn-danger" onclick="toast('移除节点 ${s.name}：需先摘除 OSD（原型）')">移除</button></td></tr>`).join('')
+    :`<tr><td colspan="10"><div class="empty">当前范围无服务器</div></td></tr>`;
+}
+function renderOSDs(){
+  const list=OSDS.filter(inScope);
+  document.getElementById('osdTable').innerHTML=list.map(o=>`
+    <tr><td><b>osd.${o.id}</b></td><td>${o.host}</td><td style="font-family:monospace;font-size:12px">${o.disk}</td>
+    <td>${o.cap}</td><td>${o.in?'<span class="badge b-ok">in</span>':'<span class="badge b-warn">out</span>'} / ${o.up?'<span class="badge b-ok">up</span>':'<span class="badge b-danger">down</span>'}</td>
+    <td>${o.weight}</td><td>${bar(o.used)}</td>
+    <td><button class="btn btn-sm" onclick="toast('osd.${o.id} ${o.in?'标记 out':'标记 in'}（原型）')">${o.in?'mark out':'mark in'}</button>
+        <button class="btn btn-sm" onclick="toast('调整 osd.${o.id} 权重（原型）')">权重</button>
+        ${o.in?'<button class="btn btn-sm btn-danger" onclick="toast(\'删除 osd.'+o.id+'：需二次确认（原型）\')">删除</button>':''}</td></tr>`).join('');
 }
 let taskFilter='all';
 function switchTaskTab(t){
@@ -879,8 +1017,8 @@ function openWizard(type){
 }
 function closeWizard(){document.getElementById('wizardMask').classList.remove('show')}
 function renderWizard(){
-  const steps=wizType==='backend'?WIZ_BACKEND:WIZ_VOLUME;
-  document.getElementById('wizTitle').textContent=wizType==='backend'?'纳管存储后端':'创建卷';
+  const steps=WIZARDS[wizType]||WIZ_BACKEND;
+  document.getElementById('wizTitle').textContent=WIZ_TITLES[wizType]||'向导';
   document.getElementById('wizSteps').innerHTML=steps.map((s,i)=>`
     <div class="step ${i<wizStep?'done':i===wizStep?'active':''}">
       <div class="step-num">${i<wizStep?'✓':i+1}</div><div class="step-label">${s.title}</div>
@@ -891,9 +1029,14 @@ function renderWizard(){
   document.getElementById('wizNext').textContent=wizStep===steps.length-1?'完成':'下一步';
 }
 function wizNext(){
-  const steps=wizType==='backend'?WIZ_BACKEND:WIZ_VOLUME;
+  const steps=WIZARDS[wizType]||WIZ_BACKEND;
   if(wizStep<steps.length-1){wizStep++;renderWizard()}
-  else{closeWizard();toast(wizType==='backend'?'纳管任务已提交，可在任务中心查看':'创建任务已提交，任务 ID：T-2842')}
+  else{
+    closeWizard();
+    const msg={backend:'纳管任务已提交，可在任务中心查看',volume:'创建任务已提交，任务 ID：T-2842',
+      cluster:'集群创建任务已提交（cephadm），任务 ID：T-2843',addserver:'节点加入任务已提交，任务 ID：T-2844'};
+    toast(msg[wizType]||'任务已提交');
+  }
 }
 function wizPrev(){if(wizStep>0){wizStep--;renderWizard()}}
 function openTask(id){
@@ -938,7 +1081,7 @@ function closeDrawer(){
 function goResource(id){showPage('resources');toast('已定位到资源：'+id)}
 
 /* ============ INIT ============ */
-initScope();renderDashboard();renderBackends();renderResources();renderServers();renderTasks();renderAudit();
+initScope();renderDashboard();renderClusters();renderResources();renderServerMgmt();renderOSDs();renderTasks();renderAudit();
 const initPage=location.hash.replace('#','');
 if(PAGE_NAMES[initPage]) showPage(initPage);
 </script>
