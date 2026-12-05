@@ -213,7 +213,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.12 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.15 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -684,7 +684,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.14</div>
+<div class="proto-tag">交互原型 · PRD v0.15</div>
 
 <script>
 /* ============ DATA ============ */
@@ -1126,6 +1126,13 @@ function wizNext(){
   }
 }
 function wizPrev(){if(wizStep>0){wizStep--;renderWizard()}}
+let logFollowing=true;
+function toggleLogFollow(){
+  logFollowing=!logFollowing;
+  const btn=event?.target;
+  if(btn) btn.textContent=logFollowing?'⏸ 暂停':'▶ 继续';
+  toast(logFollowing?'已恢复实时跟随':'已暂停实时跟随（日志仍继续接收）');
+}
 function jumpToTaskCluster(cluster,action){
   closeDrawer();
   const sel=document.getElementById('clusterSelect');
@@ -1159,13 +1166,38 @@ function openTask(id){
     </div></div>
     <div style="font-weight:600;margin-bottom:14px">执行时间线</div>
     <div class="timeline">${steps.map(s=>`<div class="tl-item ${s.cls}"><div class="tl-dot"></div><div class="tl-title">${s.title}</div><div class="tl-meta">${s.meta}</div></div>`).join('')}</div>
-    <div style="font-weight:600;margin:16px 0 10px">实时日志</div>
-    <pre style="background:#0f172a;color:#94a3b8;padding:14px;border-radius:8px;font-size:11px;line-height:1.7;overflow:auto">[10:32:01] INFO  接收任务 ${t.id}
-[10:32:02] INFO  参数校验通过
-[10:32:03] INFO  开始执行 ${t.type}
-[10:32:04] INFO  连接集群 ceph-prod:6789
-[10:32:05] ${t.status==='failed'?'ERROR 目标资源不可达':'INFO  操作完成'}
-[10:32:06] INFO  写入审计 trace_id=a1b2c3d4</pre>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px">
+      <div style="font-weight:600">ansible 执行日志 <span class="badge b-info" style="margin-left:6px">SSE 实时流</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm" onclick="toggleLogFollow()">⏸ 暂停</button>
+        <button class="btn btn-sm" onclick="toast('已下载完整日志（原型）')">⬇ 下载</button>
+      </div>
+    </div>
+    <div class="card" style="box-shadow:none;margin-bottom:10px"><div class="card-body" style="padding:10px 12px;font-size:11px;color:var(--muted);line-height:1.9">
+      <div>exec_id：<code>exec-${t.id}-001</code>　命令：<code>./deploy.sh deploy -t ${t.type.includes('RBD')?'postgresql':'nginx'}</code></div>
+      <div>cluster_id：<b>${t.cluster}</b>　耗时：2m 18s　退出码：${t.status==='failed'?'<span style="color:var(--danger)">2</span>':'<span style="color:var(--ok)">0</span>'}</div>
+    </div></div>
+    <pre id="ansibleLog" style="background:#0f172a;color:#94a3b8;padding:14px;border-radius:8px;font-size:11px;line-height:1.7;overflow:auto;max-height:220px;font-family:Consolas,Monaco,monospace">PLAY [Ceph cluster ${t.cluster} : deploy] ************************************
+
+TASK [Gathering Facts] *********************************************************
+<span style="color:#4ade80">ok: [node-01]</span>
+<span style="color:#4ade80">ok: [node-02]</span>
+
+TASK [ceph : check cluster reachable] ******************************************
+<span style="color:#4ade80">ok: [node-01]</span>
+
+TASK [ceph : create pool] ******************************************************
+<span style="color:#fbbf24">changed: [node-01]</span>
+
+TASK [ceph : set vault password] ***********************************************
+<span style="color:#94a3b8">[已脱敏：vault_* 凭据不展示]</span>
+
+TASK [ceph : create image] *****************************************************
+<span style="color:${t.status==='failed'?'#f87171':'#4ade80'}">${t.status==='failed'?'failed: [node-01] => {"msg":"目标资源不可达"}':'ok: [node-01]'}</span>
+
+PLAY RECAP *********************************************************************
+node-01  : <span style="color:#4ade80">ok=12</span> <span style="color:#fbbf24">changed=3</span> ${t.status==='failed'?'<span style="color:#f87171">failed=1</span>':'<span style="color:#4ade80">failed=0</span>'}</pre>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">日志由平台包装 deploy.sh 捕获 stdout/stderr 并经 SSE 推送；deploy/ 未做任何修改。敏感行已脱敏。</div>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button class="btn" onclick="jumpToTaskCluster('${t.cluster}','retry')">↻ 切换集群后重试</button>
       <button class="btn btn-danger" onclick="jumpToTaskCluster('${t.cluster}','cancel')">切换集群后取消</button>
