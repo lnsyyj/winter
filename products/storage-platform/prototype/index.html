@@ -210,7 +210,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.6 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.7 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -330,7 +330,7 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: SERVER MANAGEMENT ========== -->
       <section class="page" id="page-servers">
         <div class="page-head">
-          <div><div class="page-title">服务器管理</div><div class="page-desc">集群内节点：加入 / 移除，OSD 分布与基本信息</div></div>
+          <div><div class="page-title">服务器管理</div><div class="page-desc">集群内节点：加入 / 移除，OSD 分布；点击「详情」查看内核、磁盘、分区、LVM 与网卡档案</div></div>
           <button class="btn btn-primary" onclick="openWizard('addserver')">＋ 添加服务器</button>
         </div>
         <div class="card">
@@ -646,7 +646,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.6</div>
+<div class="proto-tag">交互原型 · PRD v0.7</div>
 
 <script>
 /* ============ DATA ============ */
@@ -959,7 +959,7 @@ function renderServerMgmt(){
     <td>${osdCount(s.name)}</td><td>${s.cpu}</td><td>${s.mem}</td><td>${bar(s.disk)}</td>
     <td>${s.sync==='正常'?'<span class="badge b-ok">正常</span>':'<span class="badge b-danger">偏移超限</span>'}</td>
     <td>${s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>'}</td>
-    <td><button class="btn btn-sm" onclick="toast('节点 ${s.name} 详情（原型）')">详情</button>
+    <td><button class="btn btn-sm" onclick="openServerDetail('${s.name}')">详情</button>
         <button class="btn btn-sm btn-danger" onclick="toast('移除节点 ${s.name}：需先摘除 OSD（原型）')">移除</button></td></tr>`).join('')
     :`<tr><td colspan="10"><div class="empty">当前范围无服务器</div></td></tr>`;
 }
@@ -1070,6 +1070,35 @@ function openTask(id){
       <button class="btn" onclick="toast('已重试（原型）')">↻ 重试</button>
       <button class="btn btn-danger" onclick="toast('已取消（原型）')">取消任务</button>
     </div>`;
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('drawerMask').classList.add('show');
+}
+function openServerDetail(name){
+  const s=SERVERS.find(x=>x.name===name)||SERVERS[0];
+  const oct=s.ip.split('.').pop();
+  const macTail=Number(oct).toString(16).padStart(2,'0');
+  const isOsd=s.role.includes('OSD');
+  const isGw=s.role.includes('网关');
+  const diskCount=isOsd?12:isGw?2:4;
+  const sysDisk='/boot 1 GiB (xfs) · / 100 GiB (xfs) · swap 4 GiB';
+  const lvm=isOsd?'VG ceph-data → LV osd-block × 8 (1 TiB/块)':'VG centos → LV root 100 GiB · LV var 40 GiB';
+  const nics=[
+    {name:'eth0',mac:`52:54:00:0a:01:${macTail}`,ip:s.ip,gw:'192.168.101.1'},
+    {name:'eth1',mac:`52:54:00:0a:02:${macTail}`,ip:`10.10.101.${oct}`,gw:'—'},
+  ];
+  if(isGw){
+    nics.push({name:'eth2',mac:`52:54:00:0a:03:${macTail}`,ip:`172.16.101.${oct}`,gw:'—'});
+    nics.push({name:'eth3',mac:`52:54:00:0a:04:${macTail}`,ip:`192.168.201.${oct}`,gw:'—'});
+  }
+  const row=(k,v)=>`<tr><td style="color:var(--muted);width:112px">${k}</td><td>${v}</td></tr>`;
+  const sec=(title,body)=>`<div style="font-weight:600;margin:18px 0 10px">${title}</div><div class="card" style="box-shadow:none"><div class="card-body" style="padding:0"><table><tbody>${body}</tbody></table></div></div>`;
+  document.getElementById('drawerTitle').textContent='服务器详情 · '+s.name;
+  document.getElementById('drawerBody').innerHTML=
+    sec('基本信息',row('主机名',s.name)+row('管理 IP',`<span style="font-family:monospace">${s.ip}</span>`)+row('角色',s.role)+row('操作系统','CentOS Stream 9')+row('内核版本','5.14.0-503.el9.x86_64')+row('所属集群',s.cluster))+
+    sec('存储',row('磁盘数量',diskCount+' 块')+row('系统盘分区',sysDisk)+row('LVM',lvm)+row('根分区水位',bar(s.disk)))+
+    sec('网络',row('物理网卡数量',nics.length+' 块')+nics.map(n=>row(n.name,`MAC ${n.mac} · IP ${n.ip} · 网关 ${n.gw}`)).join(''))+
+    sec('运行与采集',row('CPU',s.cpu)+row('内存',s.mem)+row('时间同步',s.sync==='正常'?'<span class="badge b-ok">正常</span>':'<span class="badge b-danger">偏移超限</span>')+row('Agent',s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>')+row('采集时间','2026-12-05 10:42:18'))+
+    `<div class="hint" style="margin-top:14px">硬件档案为只读 Agent 采集数据；采集失败时显示「未知」与采集时间，不阻塞节点操作。</div>`;
   document.getElementById('drawer').classList.add('show');
   document.getElementById('drawerMask').classList.add('show');
 }
