@@ -187,7 +187,7 @@ tbody tr:hover{background:#fafbfc}
       <div class="nav-group">
         <div class="nav-title">全局</div>
         <div class="nav-item active" data-page="fleet"><span class="ico">◈</span>集群状态总览</div>
-        <div class="nav-item" data-page="dashboard"><span class="ico">▦</span>范围总览</div>
+        <div class="nav-item" data-page="dashboard"><span class="ico">▦</span>容量与告警看板</div>
         <div class="nav-item" data-page="clusters"><span class="ico">◈</span>集群管理</div>
         <div class="nav-item" data-page="resources"><span class="ico">▤</span>资源管理</div>
         <div class="nav-item" data-page="snapshots"><span class="ico">◷</span>快照与备份</div>
@@ -214,7 +214,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.10 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.11 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -257,16 +257,23 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: DASHBOARD ========== -->
       <section class="page" id="page-dashboard">
         <div class="page-head">
-          <div><div class="page-title">范围总览</div><div class="page-desc">按顶部 Region / Zone / Cluster 过滤后的聚合视图 · RBD / RGW / CephFS 三类原生能力</div></div>
+          <div><div class="page-title">容量与告警看板</div><div class="page-desc">聚焦当前范围：容量水位、待处理告警与任务进展 · 集群健康请到「集群状态总览」</div></div>
           <div class="toolbar" style="margin:0">
             <button class="btn" onclick="location.reload()">↻ 刷新</button>
           </div>
         </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body" style="padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span style="font-size:12px;color:var(--muted)">当前范围</span>
+            <b id="dashScope" style="font-size:13px">全部 Region</b>
+            <span class="badge b-gray">由顶部 Region / Zone / Cluster 选择器控制</span>
+          </div>
+        </div>
         <div class="grid g4">
-          <div class="card stat"><div class="stat-label">集群</div><div class="stat-val">7</div><div class="stat-foot"><span class="up">● 6 在线</span> · 1 不可达</div></div>
-          <div class="card stat"><div class="stat-label">总容量</div><div class="stat-val">482 <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">已用 296 TiB · <span style="color:var(--warn)">水位 61%</span></div></div>
+          <div class="card stat"><div class="stat-label">范围内集群</div><div class="stat-val" id="dashClusterCount">7</div><div class="stat-foot" id="dashClusterFoot">—</div></div>
+          <div class="card stat"><div class="stat-label">容量水位</div><div class="stat-val" id="dashCapPct">61<span style="font-size:14px;color:var(--muted)">%</span></div><div class="stat-foot" id="dashCapFoot">—</div></div>
           <div class="card stat"><div class="stat-label">活跃告警</div><div class="stat-val" style="color:var(--danger)">3</div><div class="stat-foot">2 严重 · 1 警告</div></div>
-          <div class="card stat"><div class="stat-label">今日任务</div><div class="stat-val">24</div><div class="stat-foot"><span class="up">成功 22</span> · 失败 2</div></div>
+          <div class="card stat"><div class="stat-label">运行中任务</div><div class="stat-val" id="dashRunningTasks">1</div><div class="stat-foot" id="dashTaskFoot">—</div></div>
         </div>
         <div class="grid g2" style="margin-top:16px">
           <div class="card">
@@ -276,15 +283,29 @@ tbody tr:hover{background:#fafbfc}
             </div>
           </div>
           <div class="card">
+            <div class="card-head"><div class="card-title">待处理告警</div><button class="btn btn-sm" onclick="showPage('alerts')">告警中心 →</button></div>
+            <div class="card-body" style="padding:0">
+              <table><tbody>
+                <tr><td><span class="badge b-danger">严重</span></td><td class="link" onclick="goResource('pool-ceph-a')">pool-ceph-a 容量超 90%</td><td style="color:var(--muted);font-size:11px">12-04 09:12</td></tr>
+                <tr><td><span class="badge b-danger">严重</span></td><td class="link" onclick="showPage('cluster-settings')">backup-site 集群不可达</td><td style="color:var(--muted);font-size:11px">12-04 08:45</td></tr>
+                <tr><td><span class="badge b-warn">警告</span></td><td class="link" onclick="showPage('osds')">osd.5 时钟偏移超限</td><td style="color:var(--muted);font-size:11px">12-04 07:30</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card">
             <div class="card-head"><div class="card-title">近 7 日容量趋势</div><span class="badge b-gray">自动刷新 5min</span></div>
             <div class="card-body">
               <div class="chart" id="capChart"></div>
             </div>
           </div>
-        </div>
-        <div class="card" style="margin-top:16px">
-          <div class="card-head"><div class="card-title">最近任务</div><button class="btn btn-sm" onclick="showPage('tasks')">任务中心 →</button></div>
-          <table><thead><tr><th>任务 ID</th><th>类型</th><th>目标资源</th><th>状态</th><th>进度</th><th>发起人</th><th>时间</th></tr></thead><tbody id="recentTasks"></tbody></table>
+          <div class="card">
+            <div class="card-head"><div class="card-title">最近任务</div><button class="btn btn-sm" onclick="showPage('tasks')">任务中心 →</button></div>
+            <div class="card-body" style="padding:0">
+              <table><thead><tr><th>任务 ID</th><th>类型</th><th>目标资源</th><th>状态</th><th>进度</th><th>发起人</th><th>时间</th></tr></thead><tbody id="recentTasks"></tbody></table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -667,7 +688,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.10</div>
+<div class="proto-tag">交互原型 · PRD v0.11</div>
 
 <script>
 /* ============ DATA ============ */
@@ -847,7 +868,7 @@ const WIZARDS={import:WIZ_IMPORT,volume:WIZ_VOLUME,cluster:WIZ_CLUSTER,addserver
 const WIZ_TITLES={import:'纳管已有集群',volume:'创建 RBD 镜像',cluster:'新建集群',addserver:'添加服务器'};
 
 /* ============ NAV ============ */
-const PAGE_NAMES={fleet:'集群状态总览',dashboard:'范围总览',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
+const PAGE_NAMES={fleet:'集群状态总览',dashboard:'容量与告警看板',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
 let currentRegion='all',currentZone='all',currentCluster='all';
 /* 按 Region / Zone / Cluster 三级过滤任意资源 */
 function inScope(x){
@@ -871,7 +892,7 @@ function scopeLabel(){
 function refreshScope(){
   document.getElementById('monitorCluster').textContent=currentCluster==='all'?(currentZone==='all'?(currentRegion==='all'?'全部集群':HIERARCHY[currentRegion].name):HIERARCHY[currentRegion].zones[currentZone]?.name):currentCluster;
   document.getElementById('gfCluster').textContent=document.getElementById('monitorCluster').textContent;
-  renderClusters();renderResources();renderServerMgmt();renderOSDs();
+  renderClusters();renderResources();renderServerMgmt();renderOSDs();renderDashboard();
 }
 function fillZones(){
   const zs=document.getElementById('zoneSelect');
@@ -962,12 +983,28 @@ function renderFleet(){
     <td><button class="btn btn-sm" onclick="showPage('cluster-settings')">进入</button></td></tr>`).join('');
 }
 function renderDashboard(){
-  const caps=[...POOLS,...VOLUMES].sort((a,b)=>b.used-a.used).slice(0,5);
-  document.getElementById('capacityList').innerHTML=caps.map(x=>`
+  const scopedCaps=[...POOLS,...VOLUMES].filter(inScope);
+  const caps=[...scopedCaps].sort((a,b)=>b.used-a.used).slice(0,5);
+  const scopedClusters=CLUSTERS.filter(inScope);
+  const totalCap=scopedCaps.reduce((a,x)=>a+parseFloat(x.total),0);
+  const usedCap=scopedCaps.reduce((a,x)=>a+parseFloat(x.total)*x.used/100,0);
+  const pct=totalCap?Math.round(usedCap/totalCap*100):0;
+  const online=scopedClusters.filter(c=>c.status!=='不可达').length;
+  const running=TASKS.filter(t=>t.status==='running').length;
+  const done=TASKS.filter(t=>t.status==='done').length;
+  const failed=TASKS.filter(t=>t.status==='failed').length;
+  document.getElementById('dashScope').textContent=scopeLabel();
+  document.getElementById('dashClusterCount').textContent=scopedClusters.length;
+  document.getElementById('dashClusterFoot').innerHTML=`<span class="up">● ${online} 在线</span> · ${scopedClusters.length-online} 不可达`;
+  document.getElementById('dashCapPct').innerHTML=`${pct}<span style="font-size:14px;color:var(--muted)">%</span>`;
+  document.getElementById('dashCapFoot').innerHTML=`已用 ${Math.round(usedCap)} TiB / 共 ${Math.round(totalCap)} TiB`;
+  document.getElementById('dashRunningTasks').textContent=running;
+  document.getElementById('dashTaskFoot').innerHTML=`成功 ${done} · 失败 ${failed}`;
+  document.getElementById('capacityList').innerHTML=caps.length?caps.map(x=>`
     <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2f5">
       <div style="flex:1"><div style="font-size:13px;font-weight:500">${x.name}</div><div style="font-size:11px;color:var(--muted)">${x.cluster} · ${x.total}</div></div>
       ${bar(x.used)}
-    </div>`).join('');
+    </div>`).join(''):'<div class="empty">当前范围无容量数据</div>';
   const heights=[38,42,45,44,52,58,61];
   const labels=['11-29','11-30','12-01','12-02','12-03','12-04','今天'];
   document.getElementById('capChart').innerHTML=heights.map((h,i)=>`
