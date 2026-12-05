@@ -186,7 +186,8 @@ tbody tr:hover{background:#fafbfc}
     <nav class="nav" id="nav">
       <div class="nav-group">
         <div class="nav-title">全局</div>
-        <div class="nav-item active" data-page="dashboard"><span class="ico">▦</span>总览</div>
+        <div class="nav-item active" data-page="fleet"><span class="ico">◈</span>集群状态总览</div>
+        <div class="nav-item" data-page="dashboard"><span class="ico">▦</span>范围总览</div>
         <div class="nav-item" data-page="clusters"><span class="ico">◈</span>集群管理</div>
         <div class="nav-item" data-page="resources"><span class="ico">▤</span>资源管理</div>
         <div class="nav-item" data-page="snapshots"><span class="ico">◷</span>快照与备份</div>
@@ -213,7 +214,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.9 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.10 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -236,10 +237,27 @@ tbody tr:hover{background:#fafbfc}
       </div>
     </div>
     <div class="content" id="content">
-      <!-- ========== PAGE: DASHBOARD ========== -->
-      <section class="page active" id="page-dashboard">
+      <!-- ========== PAGE: FLEET STATUS ========== -->
+      <section class="page active" id="page-fleet">
         <div class="page-head">
-          <div><div class="page-title">总览</div><div class="page-desc">当前 Ceph 集群的健康、容量与最近活动 · RBD / RGW / CephFS 三类原生能力</div></div>
+          <div><div class="page-title">集群状态总览</div><div class="page-desc">全部 Ceph 集群一屏可见 · 不随顶部 Region / Zone / Cluster 选择过滤</div></div>
+          <div class="toolbar" style="margin:0">
+            <button class="btn" onclick="renderFleet();toast('已刷新集群状态（原型）')">↻ 刷新</button>
+          </div>
+        </div>
+        <div class="grid g4" id="fleetStats"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><div class="card-title">全部集群状态</div><span class="badge b-gray">点击「进入」查看单集群详情</span></div>
+          <div class="card-body" style="padding:0">
+            <table><thead><tr><th>集群名</th><th>位置</th><th>Ceph 能力</th><th>健康</th><th>版本</th><th>OSD</th><th>容量水位</th><th>活跃告警</th><th>操作</th></tr></thead><tbody id="fleetTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: DASHBOARD ========== -->
+      <section class="page" id="page-dashboard">
+        <div class="page-head">
+          <div><div class="page-title">范围总览</div><div class="page-desc">按顶部 Region / Zone / Cluster 过滤后的聚合视图 · RBD / RGW / CephFS 三类原生能力</div></div>
           <div class="toolbar" style="margin:0">
             <button class="btn" onclick="location.reload()">↻ 刷新</button>
           </div>
@@ -649,7 +667,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.9</div>
+<div class="proto-tag">交互原型 · PRD v0.10</div>
 
 <script>
 /* ============ DATA ============ */
@@ -829,7 +847,7 @@ const WIZARDS={import:WIZ_IMPORT,volume:WIZ_VOLUME,cluster:WIZ_CLUSTER,addserver
 const WIZ_TITLES={import:'纳管已有集群',volume:'创建 RBD 镜像',cluster:'新建集群',addserver:'添加服务器'};
 
 /* ============ NAV ============ */
-const PAGE_NAMES={dashboard:'总览',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
+const PAGE_NAMES={fleet:'集群状态总览',dashboard:'范围总览',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
 let currentRegion='all',currentZone='all',currentCluster='all';
 /* 按 Region / Zone / Cluster 三级过滤任意资源 */
 function inScope(x){
@@ -893,8 +911,11 @@ function showPage(name){
   document.getElementById('page-'+name)?.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===name));
   document.getElementById('crumb').innerHTML='控制台 / <b>'+(PAGE_NAMES[name]||name)+'</b>';
-  const cs=document.getElementById('clusterSelect');
-  if(cs){cs.disabled=name==='servers';cs.title=name==='servers'?'服务器管理为系统级视图，不使用 Ceph 集群过滤':'Cluster';}
+  const fleet=name==='fleet';
+  const rs=document.getElementById('regionSelect'),zs=document.getElementById('zoneSelect'),cs=document.getElementById('clusterSelect');
+  if(rs){rs.disabled=fleet;rs.title=fleet?'集群状态总览展示全部集群，不受范围选择影响':'Region';}
+  if(zs){zs.disabled=fleet;zs.title=fleet?'集群状态总览展示全部集群，不受范围选择影响':'Zone';}
+  if(cs){cs.disabled=fleet||name==='servers';cs.title=fleet?'集群状态总览展示全部集群，不受范围选择影响':name==='servers'?'服务器管理为系统级视图，不使用 Ceph 集群过滤':'Cluster';}
   if(location.hash!=='#'+name) history.replaceState(null,'','#'+name);
   window.scrollTo(0,0);
 }
@@ -916,6 +937,30 @@ function badgeStatus(s){
 }
 function bar(v){return `<div class="bar" style="display:inline-block;width:80px;vertical-align:middle"><i class="${pctClass(v)}" style="width:${v}%"></i></div> <span style="font-size:12px;color:${v>=90?'var(--danger)':v>=80?'var(--warn)':'var(--muted)'}">${v}%</span>`}
 
+function renderFleet(){
+  const alertMap={prod:2,backup:1,test:0};
+  const health=b=>b.status==='不可达'?'HEALTH_ERR':b.used>=85?'HEALTH_WARN':'HEALTH_OK';
+  const pill=h=>h==='HEALTH_OK'?'<span class="badge b-ok">HEALTH_OK</span>':h==='HEALTH_WARN'?'<span class="badge b-warn">HEALTH_WARN</span>':'<span class="badge b-danger">HEALTH_ERR</span>';
+  const list=CLUSTERS;
+  const errs=list.filter(b=>health(b)==='HEALTH_ERR').length;
+  const warns=list.filter(b=>health(b)==='HEALTH_WARN').length;
+  const oks=list.length-errs-warns;
+  const cap=Math.round(list.reduce((a,b)=>a+parseFloat(b.cap),0));
+  const alerts=Object.values(alertMap).reduce((a,b)=>a+b,0);
+  document.getElementById('fleetStats').innerHTML=`
+    <div class="card stat"><div class="stat-label">集群总数</div><div class="stat-val">${list.length}</div><div class="stat-foot">${HIERARCHY['r-north'].name} / ${HIERARCHY['r-east'].name}</div></div>
+    <div class="card stat"><div class="stat-label">健康分布</div><div class="stat-val" style="color:var(--ok)">${oks} <span style="font-size:14px;color:var(--muted)">OK</span></div><div class="stat-foot"><span style="color:var(--warn)">${warns} WARN</span> · <span style="color:var(--danger)">${errs} ERR</span></div></div>
+    <div class="card stat"><div class="stat-label">总容量</div><div class="stat-val">${cap} <span style="font-size:14px;color:var(--muted)">TiB</span></div><div class="stat-foot">全部集群容量之和</div></div>
+    <div class="card stat"><div class="stat-label">活跃告警</div><div class="stat-val" style="color:var(--danger)">${alerts}</div><div class="stat-foot">来自 Alertmanager</div></div>`;
+  document.getElementById('fleetTable').innerHTML=list.map(b=>`
+    <tr><td><b>${b.name}</b><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
+    <td>${HIERARCHY[b.region]?.name||'—'} / ${HIERARCHY[b.region]?.zones[b.zone]?.name||'—'}</td>
+    <td><span class="badge ${b.type==='Ceph RBD'?'b-info':b.type==='Ceph RGW'?'b-ok':'b-warn'}">${b.type}</span></td>
+    <td>${pill(health(b))}</td><td style="font-size:12px">${b.ver}</td>
+    <td>${OSDS.filter(o=>o.cluster===b.cluster).length}</td>
+    <td>${bar(b.used)}</td><td>${alertMap[b.cluster]||0}</td>
+    <td><button class="btn btn-sm" onclick="showPage('cluster-settings')">进入</button></td></tr>`).join('');
+}
 function renderDashboard(){
   const caps=[...POOLS,...VOLUMES].sort((a,b)=>b.used-a.used).slice(0,5);
   document.getElementById('capacityList').innerHTML=caps.map(x=>`
@@ -1119,8 +1164,8 @@ function closeDrawer(){
 function goResource(id){showPage('resources');toast('已定位到资源：'+id)}
 
 /* ============ INIT ============ */
-initScope();renderDashboard();renderClusters();renderResources();renderServerMgmt();renderOSDs();renderTasks();renderAudit();
-const initPage=location.hash.replace('#','');
+initScope();renderFleet();renderDashboard();renderClusters();renderResources();renderServerMgmt();renderOSDs();renderTasks();renderAudit();
+const initPage=location.hash.replace('#','')||'fleet';
 if(PAGE_NAMES[initPage]) showPage(initPage);
 </script>
 </body>
