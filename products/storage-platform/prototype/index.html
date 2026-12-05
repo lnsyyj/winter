@@ -283,7 +283,7 @@ tbody tr:hover{background:#fafbfc}
               <input class="search" placeholder="搜索集群名 / ID / 地址" id="clusterSearch" oninput="renderClusters()">
               <select class="select" onchange="renderClusters()" id="clusterType"><option>全部类型</option><option>块存储</option><option>对象存储</option><option>文件存储</option></select>
             </div>
-            <table><thead><tr><th>集群名</th><th>存储类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>Region / Zone</th><th>操作</th></tr></thead><tbody id="clusterTable"></tbody></table>
+            <table><thead><tr><th>Region / Zone</th><th>集群名</th><th>存储类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>操作</th></tr></thead><tbody id="clusterTable"></tbody></table>
           </div>
         </div>
       </section>
@@ -926,11 +926,11 @@ function renderClusters(){
     (t==='全部类型'||b.type===t)&&
     inScope(b));
   document.getElementById('clusterTable').innerHTML=list.length?list.map(b=>`
-    <tr><td><span class="link" onclick="toast('集群详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
+    <tr><td>${HIERARCHY[b.region]?.name||'—'} / ${HIERARCHY[b.region]?.zones[b.zone]?.name||'—'}</td>
+    <td><span class="link" onclick="toast('集群详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
     <td><span class="badge ${b.type==='块存储'?'b-info':b.type==='对象存储'?'b-ok':'b-warn'}">${b.type}</span></td>
     <td style="font-family:monospace;font-size:12px">${b.addr}</td>
     <td>${b.cap}</td><td>${badgeStatus(b.status)}</td><td>${b.ver}</td>
-    <td>${HIERARCHY[b.region]?.name||'—'} / ${HIERARCHY[b.region]?.zones[b.zone]?.name||'—'}</td>
     <td><button class="btn btn-sm" onclick="showPage('cluster-settings')">设置</button></td></tr>`).join('')
     :`<tr><td colspan="8"><div class="empty"><div class="empty-icon">◈</div>无匹配集群（当前范围/类型下）</div></td></tr>`;
 }
