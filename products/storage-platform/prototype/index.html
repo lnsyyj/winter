@@ -210,7 +210,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.5 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.6 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -236,9 +236,8 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: DASHBOARD ========== -->
       <section class="page active" id="page-dashboard">
         <div class="page-head">
-          <div><div class="page-title">总览</div><div class="page-desc">当前集群的健康、容量与最近活动 · 块 / 对象 / 文件三类存储</div></div>
+          <div><div class="page-title">总览</div><div class="page-desc">当前 Ceph 集群的健康、容量与最近活动 · RBD / RGW / CephFS 三类原生能力</div></div>
           <div class="toolbar" style="margin:0">
-            <select class="select" id="dashRegion"><option>全部地域</option><option>华北</option><option>华东</option></select>
             <button class="btn" onclick="location.reload()">↻ 刷新</button>
           </div>
         </div>
@@ -271,7 +270,7 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: CLUSTERS ========== -->
       <section class="page" id="page-clusters">
         <div class="page-head">
-          <div><div class="page-title">集群管理</div><div class="page-desc">按 Region / Zone / Cluster 组织；每个集群带存储类型属性</div></div>
+          <div><div class="page-title">集群管理</div><div class="page-desc">按 Region / Zone / Cluster 组织；每个集群带 Ceph 能力（RBD / RGW / CephFS）</div></div>
           <div class="toolbar" style="margin:0">
             <button class="btn" onclick="openWizard('import')">＋ 纳管已有集群</button>
             <button class="btn btn-primary" onclick="openWizard('cluster')">＋ 新建集群</button>
@@ -281,7 +280,7 @@ tbody tr:hover{background:#fafbfc}
           <div class="card-body" style="padding:0">
             <div class="toolbar" style="padding:14px 16px;margin:0">
               <input class="search" placeholder="搜索集群名 / ID / 地址" id="clusterSearch" oninput="renderClusters()">
-              <select class="select" onchange="renderClusters()" id="clusterType"><option>全部类型</option><option>块存储</option><option>对象存储</option><option>文件存储</option></select>
+              <select class="select" onchange="renderClusters()" id="clusterType"><option>全部能力</option><option>Ceph RBD</option><option>Ceph RGW</option><option>CephFS</option></select>
             </div>
             <table><thead><tr><th>Region / Zone</th><th>集群名</th><th>存储类型</th><th>地址</th><th>容量</th><th>状态</th><th>版本</th><th>操作</th></tr></thead><tbody id="clusterTable"></tbody></table>
           </div>
@@ -300,7 +299,7 @@ tbody tr:hover{background:#fafbfc}
             <div class="card-body">
               <table><tbody>
                 <tr><td style="color:var(--muted);width:140px">集群名称</td><td>ceph-prod</td></tr>
-                <tr><td style="color:var(--muted)">存储类型</td><td><span class="badge b-info">块存储</span></td></tr>
+                <tr><td style="color:var(--muted)">Ceph 能力</td><td><span class="badge b-info">Ceph RBD</span></td></tr>
                 <tr><td style="color:var(--muted)">Ceph 版本</td><td>17.2.6 (quincy)</td></tr>
                 <tr><td style="color:var(--muted)">cephadm 通道</td><td>Agent（零 SSH）</td></tr>
                 <tr><td style="color:var(--muted)">默认副本数</td><td>3</td></tr>
@@ -368,14 +367,14 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: RESOURCES ========== -->
       <section class="page" id="page-resources">
         <div class="page-head">
-          <div><div class="page-title">资源管理</div><div class="page-desc">存储池、卷与配额</div></div>
-          <button class="btn btn-primary" onclick="openWizard('volume')">＋ 创建卷</button>
+          <div><div class="page-title">资源管理</div><div class="page-desc">Ceph RBD 镜像 / Ceph RGW Bucket / CephFS Share 与配额</div></div>
+          <button class="btn btn-primary" onclick="openWizard('volume')">＋ 创建 RBD 镜像</button>
         </div>
         <div class="tabs">
-          <div class="tab active" data-tab="pool" onclick="switchResTab('pool')">块 · 存储池</div>
-          <div class="tab" data-tab="volume" onclick="switchResTab('volume')">块 · 卷</div>
-          <div class="tab" data-tab="bucket" onclick="switchResTab('bucket')">对象 · Bucket</div>
-          <div class="tab" data-tab="share" onclick="switchResTab('share')">文件 · Share</div>
+          <div class="tab active" data-tab="pool" onclick="switchResTab('pool')">RBD · Pool</div>
+          <div class="tab" data-tab="volume" onclick="switchResTab('volume')">RBD · Image</div>
+          <div class="tab" data-tab="bucket" onclick="switchResTab('bucket')">RGW · Bucket</div>
+          <div class="tab" data-tab="share" onclick="switchResTab('share')">CephFS · Share</div>
           <div class="tab" data-tab="quota" onclick="switchResTab('quota')">配额</div>
         </div>
         <div class="card">
@@ -398,7 +397,7 @@ tbody tr:hover{background:#fafbfc}
         </div>
         <div class="card" style="margin-top:16px">
           <div class="card-head"><div class="card-title">最近快照</div></div>
-          <table><thead><tr><th>快照名</th><th>源卷</th><th>大小</th><th>创建时间</th><th>保留至</th><th>状态</th></tr></thead><tbody>
+          <table><thead><tr><th>快照名</th><th>源镜像</th><th>大小</th><th>创建时间</th><th>保留至</th><th>状态</th></tr></thead><tbody>
             <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-appdata-1204</td><td>appdata</td><td>820 GiB</td><td>2026-12-04 02:00</td><td>2026-12-19</td><td><span class="badge b-ok">就绪</span></td></tr>
             <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-pgdata-1203</td><td>pgdata</td><td>1.2 TiB</td><td>2026-12-03 02:00</td><td>2026-12-18</td><td><span class="badge b-ok">就绪</span></td></tr>
             <tr><td class="link" onclick="toast('快照详情（原型简化）')">vol-media-1202</td><td>media</td><td>340 GiB</td><td>2026-12-02 02:00</td><td>2026-12-17</td><td><span class="badge b-warn">创建中</span></td></tr>
@@ -539,7 +538,7 @@ tbody tr:hover{background:#fafbfc}
             <div class="card-body">
               <table><thead><tr><th>权限</th><th>管理员</th><th>存储管理员</th><th>运维</th><th>只读</th></tr></thead><tbody>
                 <tr><td>查看资源</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-                <tr><td>创建/删除卷</td><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
+                <tr><td>创建/删除 RBD 镜像</td><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
                 <tr><td>处理告警</td><td>✓</td><td>✓</td><td>✓</td><td>—</td></tr>
                 <tr><td>用户管理</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
                 <tr><td>查看审计</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
@@ -647,7 +646,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.5</div>
+<div class="proto-tag">交互原型 · PRD v0.6</div>
 
 <script>
 /* ============ DATA ============ */
@@ -665,13 +664,13 @@ const HIERARCHY={
 const SCOPE={prod:{r:'r-north',z:'z-north-1'},test:{r:'r-north',z:'z-north-1'},backup:{r:'r-east',z:'z-east-1'}};
 
 const CLUSTERS=[
-  {id:'b-01',name:'ceph-prod',type:'块存储',addr:'192.168.101.10:6789',cap:'240 TiB',used:78,status:'在线',ver:'Ceph 17.2.6',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'b-02',name:'prod-local-01',type:'块存储',addr:'192.168.101.31',cap:'32 TiB',used:92,status:'在线',ver:'本地盘',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'b-03',name:'prod-s3-01',type:'对象存储',addr:'192.168.101.50:9000',cap:'40 TiB',used:28,status:'在线',ver:'S3 兼容',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'b-04',name:'backup-s3-01',type:'对象存储',addr:'192.168.120.50:9000',cap:'60 TiB',used:44,status:'在线',ver:'S3 兼容',cluster:'backup',region:'r-east',zone:'z-east-1'},
-  {id:'b-05',name:'prod-nfs-01',type:'文件存储',addr:'192.168.101.40',cap:'60 TiB',used:63,status:'在线',ver:'NFS v4',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'b-06',name:'backup-site',type:'文件存储',addr:'192.168.120.41',cap:'30 TiB',used:51,status:'不可达',ver:'NFS v4',cluster:'backup',region:'r-east',zone:'z-east-1'},
-  {id:'b-07',name:'ceph-test',type:'块存储',addr:'192.168.101.20:6789',cap:'80 TiB',used:45,status:'在线',ver:'Ceph 17.2.6',cluster:'test',region:'r-north',zone:'z-north-1'},
+  {id:'b-01',name:'ceph-prod',type:'Ceph RBD',addr:'192.168.101.10:6789',cap:'240 TiB',used:78,status:'在线',ver:'Ceph 17.2.6',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'b-02',name:'prod-rbd-01',type:'Ceph RBD',addr:'192.168.101.31',cap:'32 TiB',used:92,status:'在线',ver:'Ceph 17.2.6',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'b-03',name:'prod-rgw-01',type:'Ceph RGW',addr:'192.168.101.50:9000',cap:'40 TiB',used:28,status:'在线',ver:'Ceph 17.2.6',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'b-04',name:'backup-rgw-01',type:'Ceph RGW',addr:'192.168.120.50:9000',cap:'60 TiB',used:44,status:'在线',ver:'Ceph 17.2.6',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'b-05',name:'prod-cephfs-01',type:'CephFS',addr:'192.168.101.40',cap:'60 TiB',used:63,status:'在线',ver:'Ceph 17.2.6',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'b-06',name:'backup-site',type:'CephFS',addr:'192.168.120.41',cap:'30 TiB',used:51,status:'不可达',ver:'Ceph 17.2.6',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'b-07',name:'ceph-test',type:'Ceph RBD',addr:'192.168.101.20:6789',cap:'80 TiB',used:45,status:'在线',ver:'Ceph 17.2.6',cluster:'test',region:'r-north',zone:'z-north-1'},
 ];
 
 const SERVERS=[
@@ -686,31 +685,31 @@ const SERVERS=[
 ];
 
 const POOLS=[
-  {id:'pool-ceph-a',name:'pool-ceph-a',storageType:'块存储',total:'120 TiB',used:94,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'pool-ceph-b',name:'pool-ceph-b',storageType:'块存储',total:'80 TiB',used:62,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'pool-local-1',name:'pool-local-1',storageType:'块存储',total:'32 TiB',used:92,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'pool-nfs-bak',name:'pool-nfs-bak',storageType:'文件存储',total:'60 TiB',used:63,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'pool-ceph-a',name:'pool-ceph-a',storageType:'Ceph RBD',total:'120 TiB',used:94,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'pool-ceph-b',name:'pool-ceph-b',storageType:'Ceph RBD',total:'80 TiB',used:62,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'pool-local-1',name:'pool-local-1',storageType:'Ceph RBD',total:'32 TiB',used:92,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'pool-nfs-bak',name:'pool-nfs-bak',storageType:'CephFS',total:'60 TiB',used:63,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
 ];
 const VOLUMES=[
-  {id:'vol-appdata',name:'appdata',storageType:'块存储',total:'20 TiB',used:74,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'vol-pgdata',name:'pgdata',storageType:'块存储',total:'8 TiB',used:88,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'vol-media',name:'media',storageType:'块存储',total:'40 TiB',used:41,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'vol-localtmp',name:'local-tmp',storageType:'块存储',total:'4 TiB',used:96,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'vol-appdata',name:'appdata',storageType:'Ceph RBD',total:'20 TiB',used:74,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'vol-pgdata',name:'pgdata',storageType:'Ceph RBD',total:'8 TiB',used:88,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'vol-media',name:'media',storageType:'Ceph RBD',total:'40 TiB',used:41,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'vol-localtmp',name:'local-tmp',storageType:'Ceph RBD',total:'4 TiB',used:96,status:'告警',cluster:'prod',region:'r-north',zone:'z-north-1'},
 ];
 const BUCKETS=[
-  {id:'bk-web',name:'web-assets',storageType:'对象存储',total:'10 TiB',used:64,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'bk-logs',name:'log-archive',storageType:'对象存储',total:'20 TiB',used:38,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'bk-bak',name:'backup-obj',storageType:'对象存储',total:'60 TiB',used:44,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'bk-web',name:'web-assets',storageType:'Ceph RGW',total:'10 TiB',used:64,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'bk-logs',name:'log-archive',storageType:'Ceph RGW',total:'20 TiB',used:38,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'bk-bak',name:'backup-obj',storageType:'Ceph RGW',total:'60 TiB',used:44,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
 ];
 const SHARES=[
-  {id:'sh-home',name:'home',storageType:'文件存储',total:'20 TiB',used:71,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'sh-shared',name:'shared',storageType:'文件存储',total:'40 TiB',used:58,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'sh-bak',name:'backup-share',storageType:'文件存储',total:'30 TiB',used:51,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'sh-home',name:'home',storageType:'CephFS',total:'20 TiB',used:71,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'sh-shared',name:'shared',storageType:'CephFS',total:'40 TiB',used:58,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
+  {id:'sh-bak',name:'backup-share',storageType:'CephFS',total:'30 TiB',used:51,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
 ];
 const QUOTAS=[
   {id:'q-team-a',name:'团队 A',storageType:'配额',total:'30 TiB',used:81,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
   {id:'q-team-b',name:'团队 B',storageType:'配额',total:'25 TiB',used:55,status:'正常',cluster:'prod',region:'r-north',zone:'z-north-1'},
-  {id:'q-bak',name:'备份组',storageType:'对象存储',total:'50 TiB',used:63,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
+  {id:'q-bak',name:'备份组',storageType:'Ceph RGW',total:'50 TiB',used:63,status:'不可达',cluster:'backup',region:'r-east',zone:'z-east-1'},
 ];
 
 const OSDS=[
@@ -729,20 +728,20 @@ const OSDS=[
 ];
 
 const TASKS=[
-  {id:'T-2841',type:'创建卷',target:'vol-newdata',status:'running',progress:68,user:'storage-01',time:'12-04 10:32'},
+  {id:'T-2841',type:'创建 RBD 镜像',target:'vol-newdata',status:'running',progress:68,user:'storage-01',time:'12-04 10:32'},
   {id:'T-2840',type:'扩容',target:'pool-ceph-a',status:'done',progress:100,user:'admin',time:'12-04 09:40'},
   {id:'T-2839',type:'快照',target:'vol-appdata',status:'failed',progress:45,user:'storage-01',time:'12-04 08:15'},
   {id:'T-2838',type:'纳管集群',target:'obj-gateway',status:'done',progress:100,user:'admin',time:'12-03 17:20'},
-  {id:'T-2837',type:'删除卷',target:'vol-oldtmp',status:'done',progress:100,user:'ops-01',time:'12-03 15:10'},
+  {id:'T-2837',type:'删除 RBD 镜像',target:'vol-oldtmp',status:'done',progress:100,user:'ops-01',time:'12-03 15:10'},
   {id:'T-2836',type:'配额变更',target:'团队 A',status:'failed',progress:30,user:'admin',time:'12-03 14:02'},
 ];
 
 const AUDIT=[
-  {time:'2026-12-04 10:32:11',user:'storage-01',op:'创建卷',res:'vol-newdata',result:'成功',trace:'a1b2c3d4'},
+  {time:'2026-12-04 10:32:11',user:'storage-01',op:'创建 RBD 镜像',res:'vol-newdata',result:'成功',trace:'a1b2c3d4'},
   {time:'2026-12-04 09:40:02',user:'admin',op:'扩容',res:'pool-ceph-a',result:'成功',trace:'e5f6a7b8'},
   {time:'2026-12-04 08:15:33',user:'storage-01',op:'快照',res:'vol-appdata',result:'失败',trace:'c9d0e1f2'},
   {time:'2026-12-03 17:20:18',user:'admin',op:'纳管集群',res:'obj-gateway',result:'成功',trace:'b3c4d5e6'},
-  {time:'2026-12-03 15:10:44',user:'ops-01',op:'删除卷',res:'vol-oldtmp',result:'成功',trace:'f7a8b9c0'},
+  {time:'2026-12-03 15:10:44',user:'ops-01',op:'删除 RBD 镜像',res:'vol-oldtmp',result:'成功',trace:'f7a8b9c0'},
   {time:'2026-12-03 14:02:09',user:'admin',op:'配额变更',res:'团队 A',result:'失败',trace:'d1e2f3a4'},
 ];
 
@@ -750,7 +749,7 @@ const AUDIT=[
 let wizType='import', wizStep=0;
 const WIZ_IMPORT=[
   {title:'基本信息',html:`<div class="field"><label>集群名称 <span class="req">*</span></label><input class="input" placeholder="如 ceph-prod-02" value="ceph-prod-02"></div>
-    <div class="field"><label>存储类型 <span class="req">*</span></label><select class="select2" onchange="toast('类型切换：资源模型将随之变化（原型）')"><option>块存储（Ceph RBD / 本地盘）</option><option>对象存储（S3 兼容）</option><option>文件存储（NFS / CIFS）</option></select></div>
+    <div class="field"><label>Ceph 能力 <span class="req">*</span></label><select class="select2" onchange="toast('能力切换：资源模型将随之变化（原型）')"><option>Ceph RBD（块）</option><option>Ceph RGW（对象）</option><option>CephFS（文件）</option></select></div>
     <div class="field"><label>所属 Region / Zone <span class="req">*</span></label><select class="select2"><option>华北 Region / 华北一区</option><option>华北 Region / 华北二区</option><option>华东 Region / 华东一区</option></select></div>`},
   {title:'接入方式',html:`<div class="field"><label>接入地址 <span class="req">*</span></label><input class="input" placeholder="IP:PORT 或 URL" value="192.168.101.60:6789"></div>
     <div class="field"><label>认证方式</label><select class="select2"><option>密钥文件</option><option>账号密码</option><option>免认证</option></select></div>
@@ -769,13 +768,13 @@ const WIZ_IMPORT=[
 const WIZ_VOLUME=[
   {title:'选择存储池',html:`<div class="field"><label>目标存储池 <span class="req">*</span></label><select class="select2"><option>pool-ceph-b (剩余 30 TiB)</option><option>pool-ceph-a (剩余 7 TiB · 告警)</option></select></div>
     <div class="field"><label>所属集群</label><input class="input" value="ceph-prod" readonly style="background:#f8fafc"></div>`},
-  {title:'卷配置',html:`<div class="field"><label>卷名称 <span class="req">*</span></label><input class="input" placeholder="如 newdata" value="newdata"></div>
+  {title:'镜像配置',html:`<div class="field"><label>镜像名称 <span class="req">*</span></label><input class="input" placeholder="如 newdata" value="newdata"></div>
     <div class="field"><label>容量 <span class="req">*</span></label><input class="input" value="2" style="display:inline-block;width:120px"> <span style="color:var(--muted)">TiB</span></div>
-    <div class="field"><label>描述</label><textarea class="textarea" rows="2" placeholder="可选">业务数据卷</textarea></div>`},
+    <div class="field"><label>描述</label><textarea class="textarea" rows="2" placeholder="可选">业务数据镜像</textarea></div>`},
   {title:'预览参数',html:`<div style="background:#f8fafc;border-radius:8px;padding:16px;font-size:13px;line-height:2.2">
-    <div>存储池：<b>pool-ceph-b</b></div><div>卷名称：<b>newdata</b></div>
+    <div>存储池：<b>pool-ceph-b</b></div><div>镜像名称：<b>newdata</b></div>
     <div>容量：<b>2 TiB</b></div><div>集群：<b>ceph-prod</b></div>
-    <div>操作类型：<b>创建卷</b></div>
+    <div>操作类型：<b>创建 RBD 镜像</b></div>
   </div><div class="hint" style="margin-top:10px">提交后将生成异步任务，可在任务中心跟踪进度。</div>`},
   {title:'完成',html:`<div style="text-align:center;padding:30px 0"><div style="font-size:36px;color:var(--ok)">✓</div>
     <div style="font-size:15px;font-weight:600;margin:10px 0">任务已提交</div>
@@ -786,7 +785,7 @@ const WIZ_CLUSTER=[
   {title:'位置与命名',html:`<div class="field"><label>Region <span class="req">*</span></label><select class="select2"><option>华北 Region</option><option>华东 Region</option></select></div>
     <div class="field"><label>Zone <span class="req">*</span></label><select class="select2"><option>华北一区</option><option>华北二区</option></select></div>
     <div class="field"><label>集群名称 <span class="req">*</span></label><input class="input" value="ceph-new-01"></div>`},
-  {title:'存储类型',html:`<div class="field"><label>类型 <span class="req">*</span></label><select class="select2"><option>块存储（Ceph RBD）</option><option>对象存储（S3）</option><option>文件存储（NFS）</option></select></div>
+  {title:'Ceph 能力',html:`<div class="field"><label>能力 <span class="req">*</span></label><select class="select2"><option>Ceph RBD（块）</option><option>Ceph RGW（对象）</option><option>CephFS（文件）</option></select></div>
     <div class="field"><label>Ceph 版本</label><select class="select2"><option>17.2.6 quincy</option><option>18.2.x reef</option></select></div>
     <div class="field"><label>副本数</label><select class="select2"><option>3（默认）</option><option>2（测试环境）</option></select></div>`},
   {title:'选择服务器',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:10px">勾选要加入集群的服务器（需已完成 OS 初始化）</div>
@@ -799,7 +798,7 @@ const WIZ_CLUSTER=[
   </div>`},
   {title:'配置确认',html:`<div style="background:#f8fafc;border-radius:8px;padding:16px;font-size:13px;line-height:2.2">
     <div>集群名：<b>ceph-new-01</b>　位置：<b>华北 / 华北一区</b></div>
-    <div>类型：<b>块存储</b>　版本：<b>17.2.6</b>　副本数：<b>3</b></div>
+    <div>能力：<b>Ceph RBD</b>　版本：<b>17.2.6</b>　副本数：<b>3</b></div>
     <div>服务器：<b>3 台</b>　执行方式：<b>平台直接调 cephadm</b></div>
   </div>`},
   {title:'部署执行',html:`<div style="padding:20px 0">
@@ -823,7 +822,7 @@ const WIZ_ADDSERVER=[
     <div style="color:var(--muted);font-size:12px">将经 cephadm 加入 node-06 并部署 OSD。</div></div>`},
 ];
 const WIZARDS={import:WIZ_IMPORT,volume:WIZ_VOLUME,cluster:WIZ_CLUSTER,addserver:WIZ_ADDSERVER};
-const WIZ_TITLES={import:'纳管已有集群',volume:'创建卷',cluster:'新建集群',addserver:'添加服务器'};
+const WIZ_TITLES={import:'纳管已有集群',volume:'创建 RBD 镜像',cluster:'新建集群',addserver:'添加服务器'};
 
 /* ============ NAV ============ */
 const PAGE_NAMES={dashboard:'总览',clusters:'集群管理','cluster-settings':'集群设置',servers:'服务器管理',osds:'OSD 管理',resources:'资源管理',snapshots:'快照与备份',monitor:'监控面板',tasks:'任务中心',alerts:'告警中心',audit:'审计日志',users:'用户与角色',settings:'系统设置'};
@@ -920,15 +919,15 @@ function renderDashboard(){
 }
 function renderClusters(){
   const q=(document.getElementById('clusterSearch')?.value||'').toLowerCase();
-  const t=document.getElementById('clusterType')?.value||'全部类型';
+  const t=document.getElementById('clusterType')?.value||'全部能力';
   const list=CLUSTERS.filter(b=>
     (!q||b.name.toLowerCase().includes(q)||b.addr.includes(q))&&
-    (t==='全部类型'||b.type===t)&&
+    (t==='全部能力'||b.type===t)&&
     inScope(b));
   document.getElementById('clusterTable').innerHTML=list.length?list.map(b=>`
     <tr><td>${HIERARCHY[b.region]?.name||'—'} / ${HIERARCHY[b.region]?.zones[b.zone]?.name||'—'}</td>
     <td><span class="link" onclick="toast('集群详情：${b.name}（原型简化）')">${b.name}</span><div style="font-size:11px;color:var(--muted)">${b.id}</div></td>
-    <td><span class="badge ${b.type==='块存储'?'b-info':b.type==='对象存储'?'b-ok':'b-warn'}">${b.type}</span></td>
+    <td><span class="badge ${b.type==='Ceph RBD'?'b-info':b.type==='Ceph RGW'?'b-ok':'b-warn'}">${b.type}</span></td>
     <td style="font-family:monospace;font-size:12px">${b.addr}</td>
     <td>${b.cap}</td><td>${badgeStatus(b.status)}</td><td>${b.ver}</td>
     <td><button class="btn btn-sm" onclick="showPage('cluster-settings')">设置</button></td></tr>`).join('')
