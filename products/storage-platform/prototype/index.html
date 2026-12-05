@@ -213,7 +213,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.8 · 2026-12-05</div>
+    <div class="sidebar-foot">原型 v0.9 · 2026-12-05</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -333,13 +333,13 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: SERVER MANAGEMENT ========== -->
       <section class="page" id="page-servers">
         <div class="page-head">
-          <div><div class="page-title">服务器管理</div><div class="page-desc">系统级服务器资产：硬件、OS 与网络档案；按 Region / Zone 过滤，不受 Ceph 集群选择影响</div></div>
+          <div><div class="page-title">服务器管理</div><div class="page-desc">硬件资产台账：型号、插槽、容量等静态规格；不展示使用率或水位，不受 Ceph 集群选择影响</div></div>
           <button class="btn" onclick="toast('资产纳管向导（原型简化）')">＋ 纳管服务器</button>
         </div>
         <div class="card">
-          <div class="card-head"><div class="card-title">服务器资产列表</div><span class="badge b-gray">系统级只读 · 与 Ceph 集群成员解耦</span></div>
+          <div class="card-head"><div class="card-title">服务器资产列表</div><span class="badge b-gray">硬件规格只读 · 无使用率指标</span></div>
           <div class="card-body" style="padding:0">
-            <table><thead><tr><th>主机名</th><th>IP</th><th>内核版本</th><th>CPU</th><th>内存</th><th>磁盘数</th><th>网卡数</th><th>根分区</th><th>Agent</th><th>操作</th></tr></thead><tbody id="serverMgmtTable"></tbody></table>
+            <table><thead><tr><th>主机名</th><th>IP</th><th>CPU 型号 / 主频</th><th>内存</th><th>存储</th><th>网卡</th><th>内核版本</th><th>Agent</th><th>操作</th></tr></thead><tbody id="serverMgmtTable"></tbody></table>
           </div>
         </div>
       </section>
@@ -649,7 +649,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.8</div>
+<div class="proto-tag">交互原型 · PRD v0.9</div>
 
 <script>
 /* ============ DATA ============ */
@@ -676,15 +676,16 @@ const CLUSTERS=[
   {id:'b-07',name:'ceph-test',type:'Ceph RBD',addr:'192.168.101.20:6789',cap:'80 TiB',used:45,status:'在线',ver:'Ceph 17.2.6',cluster:'test',region:'r-north',zone:'z-north-1'},
 ];
 
+const HW_BASE={vendor:'Dell',model:'PowerEdge R650',os:'CentOS Stream 9',kernel:'5.14.0-503.el9.x86_64',cpuModel:'Intel Xeon Silver 4314',cpuFreq:'2.40 GHz',cpuSockets:2,coresPerSocket:16,threads:64,arch:'x86_64',memModel:'DDR4-3200 ECC RDIMM',memTotal:'64 GB',memDetail:'16 GB × 4',memSlots:16,memUsed:4,memFreq:'3200 MHz',diskModel:'Samsung PM983',diskSpec:'960 GB SSD × 2 + 1.92 TB NVMe × 6',diskBrief:'960G SSD×2 + 1.92T NVMe×6',nicModel:'Intel X710',nicSpeed:'10 GbE'};
 const SERVERS=[
-  {name:'node-01',ip:'192.168.101.11',usage:'应用服务器',diskCount:8,nicCount:2,cpu:'8 核 / 12%',mem:'64 GB / 38%',disk:68,sync:'正常',agent:'在线',region:'r-north',zone:'z-north-1'},
-  {name:'node-02',ip:'192.168.101.12',usage:'应用服务器',diskCount:8,nicCount:2,cpu:'8 核 / 18%',mem:'64 GB / 52%',disk:74,sync:'正常',agent:'在线',region:'r-north',zone:'z-north-1'},
-  {name:'node-03',ip:'192.168.101.13',usage:'应用服务器',diskCount:8,nicCount:2,cpu:'8 核 / 9%',mem:'64 GB / 31%',disk:62,sync:'正常',agent:'在线',region:'r-north',zone:'z-north-1'},
-  {name:'node-04',ip:'192.168.101.14',usage:'计算服务器',diskCount:12,nicCount:2,cpu:'16 核 / 45%',mem:'128 GB / 61%',disk:88,sync:'正常',agent:'在线',region:'r-north',zone:'z-north-1'},
-  {name:'node-05',ip:'192.168.101.15',usage:'计算服务器',diskCount:12,nicCount:2,cpu:'16 核 / 41%',mem:'128 GB / 58%',disk:86,sync:'偏移超限',agent:'在线',region:'r-north',zone:'z-north-1'},
-  {name:'node-06',ip:'192.168.101.16',usage:'网关服务器',diskCount:2,nicCount:4,cpu:'4 核 / 22%',mem:'32 GB / 44%',disk:52,sync:'正常',agent:'离线',region:'r-north',zone:'z-north-1'},
-  {name:'bk-01',ip:'192.168.120.11',usage:'备份服务器',diskCount:6,nicCount:2,cpu:'8 核 / 16%',mem:'64 GB / 40%',disk:58,sync:'正常',agent:'在线',region:'r-east',zone:'z-east-1'},
-  {name:'tst-01',ip:'192.168.101.21',usage:'测试服务器',diskCount:4,nicCount:2,cpu:'8 核 / 11%',mem:'64 GB / 35%',disk:55,sync:'正常',agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-01',ip:'192.168.101.11',assetId:'SRV-N01',sn:'CN-7X2K01',usage:'应用服务器',...HW_BASE,diskCount:8,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-02',ip:'192.168.101.12',assetId:'SRV-N02',sn:'CN-7X2K02',usage:'应用服务器',...HW_BASE,diskCount:8,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-03',ip:'192.168.101.13',assetId:'SRV-N03',sn:'CN-7X2K03',usage:'应用服务器',...HW_BASE,diskCount:8,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-04',ip:'192.168.101.14',assetId:'SRV-N04',sn:'CN-7X2K04',usage:'计算服务器',...HW_BASE,cpuModel:'Intel Xeon Gold 6330',cpuFreq:'2.00 GHz',coresPerSocket:28,threads:112,memTotal:'128 GB',memDetail:'32 GB × 4',memUsed:8,diskSpec:'960 GB SSD × 2 + 3.84 TB NVMe × 10',diskBrief:'960G SSD×2 + 3.84T NVMe×10',diskCount:12,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-05',ip:'192.168.101.15',assetId:'SRV-N05',sn:'CN-7X2K05',usage:'计算服务器',...HW_BASE,cpuModel:'Intel Xeon Gold 6330',cpuFreq:'2.00 GHz',coresPerSocket:28,threads:112,memTotal:'128 GB',memDetail:'32 GB × 4',memUsed:8,diskSpec:'960 GB SSD × 2 + 3.84 TB NVMe × 10',diskBrief:'960G SSD×2 + 3.84T NVMe×10',diskCount:12,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
+  {name:'node-06',ip:'192.168.101.16',assetId:'SRV-N06',sn:'CN-7X2K06',usage:'网关服务器',...HW_BASE,vendor:'HPE',model:'ProLiant DL380 Gen10',cpuModel:'Intel Xeon Bronze 3204',cpuFreq:'1.90 GHz',coresPerSocket:6,threads:12,memTotal:'32 GB',memDetail:'16 GB × 2',memUsed:2,diskModel:'HPE 480 GB SSD',diskSpec:'480 GB SSD × 2',diskBrief:'480G SSD×2',diskCount:2,nicModel:'Broadcom BCM57416',nicSpeed:'25 GbE',nicCount:4,agent:'离线',region:'r-north',zone:'z-north-1'},
+  {name:'bk-01',ip:'192.168.120.11',assetId:'SRV-E01',sn:'CN-9M4B01',usage:'备份服务器',...HW_BASE,vendor:'Lenovo',model:'ThinkSystem SR650',cpuModel:'Intel Xeon Silver 4214',cpuFreq:'2.20 GHz',coresPerSocket:12,threads:48,memUsed:4,diskModel:'Seagate 1.92 TB SAS SSD',diskSpec:'1.92 TB SAS SSD × 6',diskBrief:'1.92T SAS SSD×6',diskCount:6,nicCount:2,agent:'在线',region:'r-east',zone:'z-east-1'},
+  {name:'tst-01',ip:'192.168.101.21',assetId:'SRV-N07',sn:'CN-7X2K07',usage:'测试服务器',...HW_BASE,cpuModel:'Intel Xeon E-2236',cpuFreq:'3.40 GHz',cpuSockets:1,coresPerSocket:6,threads:12,memDetail:'32 GB × 2',memUsed:2,diskSpec:'960 GB SSD × 4',diskBrief:'960G SSD×4',diskCount:4,nicCount:2,agent:'在线',region:'r-north',zone:'z-north-1'},
 ];
 
 const POOLS=[
@@ -965,12 +966,16 @@ function renderResources(){
 function renderServerMgmt(){
   const list=SERVERS.filter(inServerScope);
   document.getElementById('serverMgmtTable').innerHTML=list.length?list.map(s=>`
-    <tr><td><b>${s.name}</b><div style="font-size:11px;color:var(--muted)">${s.usage}</div></td>
-    <td style="font-family:monospace;font-size:12px">${s.ip}</td><td style="font-size:12px">5.14.0-503.el9</td>
-    <td>${s.cpu}</td><td>${s.mem}</td><td>${s.diskCount} 块</td><td>${s.nicCount} 块</td><td>${bar(s.disk)}</td>
+    <tr><td><b>${s.name}</b><div style="font-size:11px;color:var(--muted)">${s.assetId} · ${s.model}</div></td>
+    <td style="font-family:monospace;font-size:12px">${s.ip}</td>
+    <td style="font-size:12px">${s.cpuModel}<div style="font-size:11px;color:var(--muted)">${s.cpuFreq} · ${s.cpuSockets} 插槽</div></td>
+    <td>${s.memTotal}<div style="font-size:11px;color:var(--muted)">${s.memModel}</div></td>
+    <td style="font-size:12px">${s.diskBrief}</td>
+    <td style="font-size:12px">${s.nicCount} × ${s.nicSpeed}</td>
+    <td style="font-size:12px">5.14.0-503.el9</td>
     <td>${s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>'}</td>
     <td><button class="btn btn-sm" onclick="openServerDetail('${s.name}')">详情</button></td></tr>`).join('')
-    :`<tr><td colspan="10"><div class="empty">当前 Region / Zone 无服务器</div></td></tr>`;
+    :`<tr><td colspan="9"><div class="empty">当前 Region / Zone 无服务器</div></td></tr>`;
 }
 function renderOSDs(){
   const list=OSDS.filter(inScope);
@@ -1097,11 +1102,13 @@ function openServerDetail(name){
   const sec=(title,body)=>`<div style="font-weight:600;margin:18px 0 10px">${title}</div><div class="card" style="box-shadow:none"><div class="card-body" style="padding:0"><table><tbody>${body}</tbody></table></div></div>`;
   document.getElementById('drawerTitle').textContent='服务器详情 · '+s.name;
   document.getElementById('drawerBody').innerHTML=
-    sec('基本信息',row('主机名',s.name)+row('管理 IP',`<span style="font-family:monospace">${s.ip}</span>`)+row('用途',s.usage)+row('操作系统','CentOS Stream 9')+row('内核版本','5.14.0-503.el9.x86_64'))+
-    sec('存储',row('磁盘数量',s.diskCount+' 块')+row('系统盘分区',sysDisk)+row('LVM',lvm)+row('根分区水位',bar(s.disk)))+
-    sec('网络',row('物理网卡数量',s.nicCount+' 块')+nics.map(n=>row(n.name,`MAC ${n.mac} · IP ${n.ip} · 网关 ${n.gw}`)).join(''))+
-    sec('运行与采集',row('CPU',s.cpu)+row('内存',s.mem)+row('时间同步',s.sync==='正常'?'<span class="badge b-ok">正常</span>':'<span class="badge b-danger">偏移超限</span>')+row('Agent',s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>')+row('采集时间','2026-12-05 10:42:18'))+
-    `<div class="hint" style="margin-top:14px">硬件档案为只读 Agent 采集数据；采集失败时显示「未知」与采集时间，不阻塞服务器资产管理。</div>`;
+    sec('资产标识',row('主机名',s.name)+row('资产编号',s.assetId)+row('序列号',s.sn)+row('厂商',s.vendor)+row('机型',s.model)+row('用途',s.usage)+row('管理 IP',`<span style="font-family:monospace">${s.ip}</span>`)+row('操作系统',s.os)+row('内核版本',s.kernel))+
+    sec('CPU',row('型号',s.cpuModel)+row('主频',s.cpuFreq)+row('插槽数',s.cpuSockets)+row('每槽核数',s.coresPerSocket)+row('逻辑线程',s.threads)+row('架构',s.arch))+
+    sec('内存',row('型号',s.memModel)+row('总容量',s.memTotal)+row('单条配置',s.memDetail)+row('插槽数',s.memSlots)+row('已用插槽',s.memUsed)+row('频率',s.memFreq)+row('ECC','是'))+
+    sec('存储',row('磁盘数量',s.diskCount+' 块')+row('硬盘型号',s.diskModel)+row('容量 / 配置',s.diskSpec)+row('系统盘分区',sysDisk)+row('LVM',lvm))+
+    sec('网络',row('物理网卡数量',s.nicCount+' 块')+row('网卡型号',s.nicModel)+row('端口速率',s.nicSpeed)+nics.map(n=>row(n.name,`MAC ${n.mac} · IP ${n.ip} · 网关 ${n.gw}`)).join(''))+
+    sec('采集信息',row('Agent',s.agent==='在线'?'<span class="badge b-ok">在线</span>':'<span class="badge b-gray">离线</span>')+row('采集时间','2026-12-05 10:42:18'))+
+    `<div class="hint" style="margin-top:14px">台账只登记静态硬件规格；运行指标请在监控面板查看。</div>`;
   document.getElementById('drawer').classList.add('show');
   document.getElementById('drawerMask').classList.add('show');
 }
