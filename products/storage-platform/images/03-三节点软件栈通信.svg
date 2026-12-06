@@ -1,0 +1,100 @@
+<svg role="img" viewBox="0 0 680 620" width="100%" xmlns="http://www.w3.org/2000/svg">
+<title>三节点软件栈与通信全景</title>
+<desc>每个节点部署 Agent、cephadm、podman 及 mon/mgr/osd/mds/rgw 容器；平台经 mTLS 连 Agent，Agent 本地调 cephadm，podman 运行服务容器；三个 mon 组成 quorum，OSD 跨节点复制数据。</desc>
+<defs>
+<style>
+.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1f2430}
+.ts{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#6b7280}
+.th{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1f2430;font-weight:600}
+.n1{fill:#eff6ff;stroke:#3b82f6;stroke-width:1}
+.n2{fill:#ecfdf5;stroke:#10b981;stroke-width:1}
+.n5{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1}
+.arr{stroke:#94a3b8;stroke-width:1.5;fill:none;marker-end:url(#arrowhead)}
+</style>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="40" y="35" width="600" height="40" rx="8" class="n1"/>
+<text class="th" x="340" y="55" text-anchor="middle" dominant-baseline="central" font-size="14">管理平台 · 控制面</text>
+<line x1="132" y1="75" x2="132" y2="114" stroke="#3b82f6" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<line x1="340" y1="75" x2="340" y2="114" stroke="#3b82f6" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<line x1="548" y1="75" x2="548" y2="114" stroke="#3b82f6" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text class="ts" x="150" y="98" font-size="12">mTLS</text>
+<text class="ts" x="358" y="98" font-size="12">mTLS</text>
+<text class="ts" x="566" y="98" font-size="12">mTLS</text>
+<rect x="40" y="116" width="185" height="470" rx="12" class="n1"/>
+<rect x="248" y="116" width="185" height="470" rx="12" class="n1"/>
+<rect x="456" y="116" width="185" height="470" rx="12" class="n1"/>
+<text class="th" x="132" y="137" text-anchor="middle" font-size="14">node-01</text>
+<text class="th" x="340" y="137" text-anchor="middle" font-size="14">node-02</text>
+<text class="th" x="548" y="137" text-anchor="middle" font-size="14">node-03</text>
+<rect x="58" y="148" width="149" height="32" rx="6" class="n1"/>
+<rect x="266" y="148" width="149" height="32" rx="6" class="n1"/>
+<rect x="474" y="148" width="149" height="32" rx="6" class="n1"/>
+<text class="t" x="132" y="164" text-anchor="middle" dominant-baseline="central" font-size="12">Agent</text>
+<text class="t" x="340" y="164" text-anchor="middle" dominant-baseline="central" font-size="12">Agent</text>
+<text class="t" x="548" y="164" text-anchor="middle" dominant-baseline="central" font-size="12">Agent</text>
+<line class="arr" x1="132" y1="180" x2="132" y2="196"/>
+<line class="arr" x1="340" y1="180" x2="340" y2="196"/>
+<line class="arr" x1="548" y1="180" x2="548" y2="196"/>
+<rect x="58" y="198" width="149" height="30" rx="6" class="n5"/>
+<rect x="266" y="198" width="149" height="30" rx="6" class="n5"/>
+<rect x="474" y="198" width="149" height="30" rx="6" class="n5"/>
+<text class="t" x="132" y="213" text-anchor="middle" dominant-baseline="central" font-size="12">cephadm</text>
+<text class="t" x="340" y="213" text-anchor="middle" dominant-baseline="central" font-size="12">cephadm</text>
+<text class="t" x="548" y="213" text-anchor="middle" dominant-baseline="central" font-size="12">cephadm</text>
+<line class="arr" x1="132" y1="228" x2="132" y2="244"/>
+<line class="arr" x1="340" y1="228" x2="340" y2="244"/>
+<line class="arr" x1="548" y1="228" x2="548" y2="244"/>
+<rect x="58" y="246" width="149" height="30" rx="6" class="n5"/>
+<rect x="266" y="246" width="149" height="30" rx="6" class="n5"/>
+<rect x="474" y="246" width="149" height="30" rx="6" class="n5"/>
+<text class="t" x="132" y="261" text-anchor="middle" dominant-baseline="central" font-size="12">podman 容器运行时</text>
+<text class="t" x="340" y="261" text-anchor="middle" dominant-baseline="central" font-size="12">podman 容器运行时</text>
+<text class="t" x="548" y="261" text-anchor="middle" dominant-baseline="central" font-size="12">podman 容器运行时</text>
+<text class="ts" x="132" y="294" text-anchor="middle" font-size="12">以下由 podman 运行</text>
+<text class="ts" x="340" y="294" text-anchor="middle" font-size="12">以下由 podman 运行</text>
+<text class="ts" x="548" y="294" text-anchor="middle" font-size="12">以下由 podman 运行</text>
+<rect x="58" y="306" width="149" height="34" rx="6" class="n2"/>
+<rect x="58" y="350" width="149" height="34" rx="6" class="n2"/>
+<rect x="58" y="394" width="149" height="34" rx="6" class="n2"/>
+<rect x="58" y="438" width="149" height="34" rx="6" class="n2"/>
+<rect x="58" y="482" width="149" height="34" rx="6" class="n2"/>
+<rect x="266" y="306" width="149" height="34" rx="6" class="n2"/>
+<rect x="266" y="350" width="149" height="34" rx="6" class="n2"/>
+<rect x="266" y="394" width="149" height="34" rx="6" class="n2"/>
+<rect x="266" y="438" width="149" height="34" rx="6" class="n2"/>
+<rect x="266" y="482" width="149" height="34" rx="6" class="n2"/>
+<rect x="474" y="306" width="149" height="34" rx="6" class="n2"/>
+<rect x="474" y="350" width="149" height="34" rx="6" class="n2"/>
+<rect x="474" y="394" width="149" height="34" rx="6" class="n2"/>
+<rect x="474" y="438" width="149" height="34" rx="6" class="n2"/>
+<rect x="474" y="482" width="149" height="34" rx="6" class="n2"/>
+<text class="t" x="132" y="323" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mon</text>
+<text class="t" x="340" y="323" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mon</text>
+<text class="t" x="548" y="323" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mon</text>
+<text class="t" x="132" y="367" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mgr active</text>
+<text class="t" x="340" y="367" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mgr standby</text>
+<text class="t" x="548" y="367" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mgr standby</text>
+<text class="t" x="132" y="411" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.0 /dev/sdb</text>
+<text class="t" x="340" y="411" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.2 /dev/sdb</text>
+<text class="t" x="548" y="411" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.4 /dev/sdb</text>
+<text class="t" x="132" y="455" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.1 /dev/sdc</text>
+<text class="t" x="340" y="455" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.3 /dev/sdc</text>
+<text class="t" x="548" y="455" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-osd.5 /dev/sdc</text>
+<text class="t" x="132" y="499" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mds / ceph-rgw 按需</text>
+<text class="t" x="340" y="499" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mds / ceph-rgw 按需</text>
+<text class="t" x="548" y="499" text-anchor="middle" dominant-baseline="central" font-size="12">ceph-mds / ceph-rgw 按需</text>
+<text class="ts" x="132" y="540" text-anchor="middle" font-size="12">8C / 64G · 2×2TiB</text>
+<text class="ts" x="340" y="540" text-anchor="middle" font-size="12">8C / 64G · 2×2TiB</text>
+<text class="ts" x="548" y="540" text-anchor="middle" font-size="12">8C / 64G · 2×2TiB</text>
+<line x1="207" y1="323" x2="266" y2="323" stroke="#10b981" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<line x1="415" y1="323" x2="474" y2="323" stroke="#10b981" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<line x1="207" y1="411" x2="266" y2="411" stroke="#8b5cf6" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<line x1="415" y1="411" x2="474" y2="411" stroke="#8b5cf6" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<line x1="207" y1="455" x2="266" y2="455" stroke="#8b5cf6" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<line x1="415" y1="455" x2="474" y2="455" stroke="#8b5cf6" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<text class="ts" x="40" y="578" font-size="12">节点内：Agent → cephadm → podman → 容器　·　跨节点：mon 组成 quorum（青虚线），OSD 间复制数据（紫虚线）</text>
+<text class="ts" x="40" y="600" font-size="12">mgr 一主两备通过 mon 感知主节点；mds / rgw 经本地 librados 读写 OSD；平台只与 Agent 通信，不碰容器内服务</text>
+</svg>

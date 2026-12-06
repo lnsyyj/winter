@@ -1,0 +1,54 @@
+<svg role="img" viewBox="0 0 680 520" width="100%" xmlns="http://www.w3.org/2000/svg">
+<title>创建卷操作时序图</title>
+<desc>用户点击创建卷后，Web 提交到 Server，Server 写入 PG 任务表并返回任务号；worker 通过 SKIP LOCKED 抢占任务，经 mTLS 下发节点 Agent，Agent 本地执行 ceph 命令，结果逐层回报并更新任务状态。</desc>
+<defs>
+<style>
+.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1f2430}
+.ts{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#6b7280}
+.th{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1f2430;font-weight:600}
+.n1{fill:#eff6ff;stroke:#3b82f6;stroke-width:1}
+.arr{stroke:#94a3b8;stroke-width:1.5;fill:none;marker-end:url(#arrowhead)}
+.ret{stroke:#94a3b8;stroke-width:1.5;fill:none;stroke-dasharray:5 3;marker-end:url(#arrowhead)}
+</style>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="40" y="40" width="100" height="42" rx="8" class="n1"/>
+<text class="th" x="90" y="61" text-anchor="middle" dominant-baseline="central" font-size="13">用户</text>
+<rect x="165" y="40" width="100" height="42" rx="8" class="n1"/>
+<text class="th" x="215" y="61" text-anchor="middle" dominant-baseline="central" font-size="13">Web 前端</text>
+<rect x="290" y="40" width="100" height="42" rx="8" class="n1"/>
+<text class="th" x="340" y="61" text-anchor="middle" dominant-baseline="central" font-size="13">Server</text>
+<rect x="415" y="40" width="100" height="42" rx="8" class="n1"/>
+<text class="th" x="465" y="61" text-anchor="middle" dominant-baseline="central" font-size="13">PG tasks</text>
+<rect x="540" y="40" width="100" height="42" rx="8" class="n1"/>
+<text class="th" x="590" y="61" text-anchor="middle" dominant-baseline="central" font-size="13">Agent</text>
+<line x1="90" y1="82" x2="90" y2="490" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="4 4"/>
+<line x1="215" y1="82" x2="215" y2="490" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="4 4"/>
+<line x1="340" y1="82" x2="340" y2="490" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="4 4"/>
+<line x1="465" y1="82" x2="465" y2="490" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="4 4"/>
+<line x1="590" y1="82" x2="590" y2="490" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="4 4"/>
+<line class="arr" x1="90" y1="106" x2="213" y2="106"/>
+<text class="t" x="150" y="98" font-size="12">1 点击创建卷</text>
+<line class="arr" x1="215" y1="140" x2="338" y2="140"/>
+<text class="t" x="275" y="132" font-size="12">2 提交写请求</text>
+<line class="arr" x1="340" y1="174" x2="463" y2="174"/>
+<text class="t" x="400" y="166" font-size="12">3 写 task PENDING</text>
+<line class="ret" x1="465" y1="208" x2="215" y2="208"/>
+<text class="t" x="320" y="200" font-size="12">4 返回 task_id</text>
+<line class="ret" x1="340" y1="242" x2="463" y2="242"/>
+<text class="t" x="400" y="234" font-size="12">5 worker 抢占</text>
+<line class="arr" x1="340" y1="276" x2="588" y2="276"/>
+<text class="t" x="460" y="268" font-size="12">6 mTLS 下发任务</text>
+<text class="ts" x="470" y="302" font-size="12">7 Agent 本地执行 ceph CLI</text>
+<line class="ret" x1="590" y1="344" x2="342" y2="344"/>
+<text class="t" x="450" y="336" font-size="12">8 回报执行结果</text>
+<line class="arr" x1="340" y1="378" x2="463" y2="378"/>
+<text class="t" x="400" y="370" font-size="12">9 更新 SUCCESS</text>
+<line class="ret" x1="215" y1="412" x2="340" y2="412"/>
+<text class="t" x="270" y="404" font-size="12">10 前端查询状态</text>
+<line class="ret" x1="340" y1="446" x2="217" y2="446"/>
+<text class="t" x="270" y="438" font-size="12">11 返回任务进度</text>
+<text class="ts" x="90" y="480" font-size="12">实线 = 请求　虚线 = 响应　全程无 SSH、无 MQ、无 Agent 对外入口</text>
+</svg>
