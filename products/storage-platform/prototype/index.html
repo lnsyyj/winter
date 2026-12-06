@@ -213,7 +213,7 @@ tbody tr:hover{background:#fafbfc}
         <div class="nav-item" data-page="settings"><span class="ico">⚙</span>系统设置</div>
       </div>
     </nav>
-    <div class="sidebar-foot">原型 v0.17 · 2026-12-06</div>
+    <div class="sidebar-foot">原型 v0.18 · 2026-12-06</div>
   </aside>
 
   <!-- ========== MAIN ========== -->
@@ -594,7 +594,33 @@ tbody tr:hover{background:#fafbfc}
       <!-- ========== PAGE: SETTINGS ========== -->
       <section class="page" id="page-settings">
         <div class="page-head">
-          <div><div class="page-title">系统设置</div><div class="page-desc">认证源、告警、监控嵌入与部署信息（只读）</div></div>
+          <div><div class="page-title">系统设置</div><div class="page-desc">执行架构、认证源、告警、监控嵌入与部署信息（只读）</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><div class="card-title">执行架构（已拍板）</div><span class="badge b-ok">Agent 唯一通道 · 零 SSH</span></div>
+          <div class="card-body">
+            <div class="grid g2" style="gap:14px">
+              <div style="border:1px solid var(--line);border-radius:8px;padding:14px">
+                <div style="font-weight:600;margin-bottom:8px">部署期 · deploy/</div>
+                <div style="font-size:12px;color:var(--muted);line-height:2">
+                  由运维在后台人工执行 ansible：<br>
+                  <code>安装 Agent</code> · <code>安装 cephadm</code> · <code>deploy/ 自身部署</code> · <code>扩容缩容</code><br>
+                  同时完成 Agent 注册与证书签发。
+                </div>
+              </div>
+              <div style="border:1px solid var(--line);border-radius:8px;padding:14px">
+                <div style="font-weight:600;margin-bottom:8px">运行期 · 管理平台 → Agent</div>
+                <div style="font-size:12px;color:var(--muted);line-height:2">
+                  用户操作 → 管理平台 → PG 任务表（无 MQ）<br>
+                  → 经 mTLS 下发节点 Agent → Agent 本地执行 <code>cephadm/ceph CLI</code><br>
+                  → 结果回报平台，任务中心 / 审计留痕。
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;background:#f8fafc;border-radius:7px;font-size:12px;color:var(--muted)">
+              <b style="color:var(--text)">硬约束：</b>Agent 只与管理平台通信；所有操作必经管理平台，无 SSH 直连、无旁路；Server 不直接连 Ceph / 不直接调 cephadm；deploy/ 不参与运行期操作。
+            </div>
+          </div>
         </div>
         <div class="grid g2">
           <div class="card">
@@ -689,7 +715,7 @@ tbody tr:hover{background:#fafbfc}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="proto-tag">交互原型 · PRD v0.17</div>
+<div class="proto-tag">交互原型 · PRD v0.18</div>
 
 <script>
 /* ============ DATA ============ */
