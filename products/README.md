@@ -5,7 +5,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 状态 | 草案 · 待评审（架构与通信已定稿，D9 待拍板） |
-| 文档 | [PRD](./storage-platform/PRD-存储管理平台.md)（v0.18） · [可交互原型](./storage-platform/prototype/index.html)（13 页 + 4 向导，浏览器直接打开） |
+| 文档 | [PRD](./storage-platform/PRD-存储管理平台.md)（v0.18） · [架构与通信设计（待 review）](./storage-platform/架构与通信设计.md) · [可交互原型](./storage-platform/prototype/index.html)（13 页 + 4 向导） |
 | 边界 | `deploy/` 零修改；只做控制面，不替代 Ceph 存储能力 |
 
 ---
@@ -90,6 +90,7 @@
 ## 四、入口
 
 - [产品需求文档 PRD](./storage-platform/PRD-存储管理平台.md)
+- [架构与通信设计（待 review）](./storage-platform/架构与通信设计.md) — 系统架构图 + 交互时序图 + 5 个待确认点
 - [可交互原型](./storage-platform/prototype/index.html)
 
 > 原型是需求沟通工具，不代表最终视觉设计。所有产物为静态文件，无需构建。
