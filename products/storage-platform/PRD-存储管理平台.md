@@ -290,9 +290,11 @@ Region（地域）
 
 **任务状态流转**：`PENDING → RUNNING → (SUCCESS | FAILED | CANCELLED)`；失败可重试（生成新任务，不动原任务号，对齐 ADR-25）。
 
-**队列机制（明确：无 MQ）**：
-- **不引入消息队列**（无 RabbitMQ / Kafka 等）。沿用 winter 主项目 **ADR-36** 定论：任务存 **PG `tasks` 表**，worker 用 `SELECT ... FOR UPDATE SKIP LOCKED` 抢占，状态单一真相在 PG；
-- 理由（ADR-36）：Runner 已删除（ADR-35）、Agent 不连 MQ，MQ 没有真正的消费者；任务状态本就在 PG 表，再放 MQ 会造成双真相与对账负担；
+**任务派发机制（明确：没有消息队列）**：
+
+> 澄清：本产品**不存在任何消息队列**（无 RabbitMQ、无 Kafka、无独立队列组件）。ADR-36 标题中的「任务队列」指的是「任务派发/重试/租约这套处理机制」，**不是**消息队列；该 ADR 的决策正是「删除 RabbitMQ，用 PG 表替代」。
+- 任务存 **PG `tasks` 表**（唯一真相），worker 用 `SELECT ... FOR UPDATE SKIP LOCKED` 抢占派单；**没有消息队列组件**。沿用 winter 主项目 ADR-36（决策：删除 RabbitMQ）；
+- 理由：Runner 已删除（ADR-35）、Agent 不连任何 MQ，消息队列没有真正的消费者；任务状态本就在 PG 表，再加 MQ 会造成双真相与对账负担；
 - 本产品任务表结构可复用 `server/` 既有实现，不另起一套。
 
 **视图与操作**：
