@@ -49,3 +49,30 @@ app/
 ├── start.sh    一键启动
 └── README.md
 ```
+
+## 代码分层（易扩展）
+
+```
+backend/
+├── main.go          启动（薄）
+├── handler/         路由 + JSON 序列化
+├── service/         业务逻辑
+└── store/           内存数据（加资源 = 加一个文件）
+
+frontend/
+├── index.html       页面骨架（561 行）
+├── styles.css       样式
+└── js/
+    ├── api.js       数据层：API 客户端 + 字段转换
+    ├── data.js      内置 mock 数据（API 不可用时回退）
+    ├── state.js     全局状态 + 三级层级过滤
+    ├── nav.js       页面路由 + 导航
+    ├── pages.js     各页面渲染函数
+    ├── modals.js    向导 + 抽屉
+    └── app.js       初始化入口
+```
+
+**加一种资源的扩展点**：
+- 后端：`store/<resource>.go` + `service` 加方法 + `handler` 加路由（三层各自独立，不动 main.go）
+- 前端：`js/api.js` 加一个 fetch 方法 + `js/pages.js` 加一个渲染函数（不动其他文件）
+- 换真后端：只改 `js/api.js` 的 baseURL 和鉴权头，页面代码不动
