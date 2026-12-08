@@ -82,6 +82,8 @@ deploy/artifacts/repo/tarball/harbor-offline-installer-*.tgz
 /server/bin/
 /server/winter-server
 /server/winter-server.exe
+# storage-platform demo API binary (built by app/start.sh, not committed)
+/products/storage-platform/app/backend/winter-demo-api
 *.test
 *.test.exe
 # vendor 只用于离线的开发验证，正式交付是单二进制，不入库

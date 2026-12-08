@@ -92,6 +92,7 @@
 - [产品需求文档 PRD](./storage-platform/PRD-存储管理平台.md)
 - [架构与通信设计（待 review）](./storage-platform/架构与通信设计.md) — 系统架构图 + 交互时序图 + 5 个待确认点
 - [可交互原型](./storage-platform/prototype/index.html)
+- [可运行 Demo](./storage-platform/app/) — 前后端分离，一键启动看效果（内存 mock API，非生产）
 
 > 原型是需求沟通工具，不代表最终视觉设计。所有产物为静态文件，无需构建。
 
