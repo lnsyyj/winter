@@ -1,0 +1,75 @@
+# Winter Console · 前端（正式实现）
+
+Ceph 存储管理平台的**正式前端**，React + TypeScript + Vite，连接 `../server/` 的真实 API。**不是 demo**；demo 在 `../products/storage-platform/app/`。
+
+## 技术栈
+
+- React 19 + TypeScript 5.7
+- React Router 7（受保护路由）
+- Vite 6（dev proxy → server 8081）
+- 无 UI 组件库，样式见 `src/styles.css`
+
+## 运行
+
+```bash
+# 1. 启动后端（需 PostgreSQL，见 server/README.md）
+cd ../server && go run .
+
+# 2. 启动前端
+cd web
+npm install
+npm run dev
+```
+
+打开 http://127.0.0.1:5173 。Vite 把 `/api/*` 代理到 `http://127.0.0.1:8081` 并剥掉 `/api` 前缀，与生产环境 nginx 行为一致（ADR）。
+
+生产构建：
+
+```bash
+npm run build
+# 产物在 dist/，由 nginx 静态托管 + /api 反代到 winter-server
+```
+
+## 已实现页面（第一版）
+
+| 页面 | 路径 | 数据来源 |
+| --- | --- | --- |
+| 登录 | `/login` | `POST /v1/auth/login` |
+| 集群状态总览 | `/fleet` | `GET /v1/clusters` |
+| 运营看板 | `/dashboard` | clusters + tasks + `/v1/system/queue` |
+| 任务中心 | `/tasks` | `GET /v1/tasks`、`GET /v1/tasks/:id` |
+
+## 目录
+
+```
+src/
+├── api/
+│   ├── client.ts       fetch 封装：JWT、401 刷新、统一错误
+│   └── resources.ts    按资源的 API 方法
+├── components/
+│   ├── Layout.tsx      侧边栏 + 顶栏 + 受保护出口
+│   └── ui.tsx          Badge / Bar / HealthBadge / StatusBadge 等
+├── pages/              页面组件
+├── stores/auth.tsx     鉴权 Context
+├── types/api.ts        后端响应类型（与 Go json tag 对齐）
+├── styles.css          全局样式
+└── main.tsx            路由入口
+```
+
+## 鉴权
+
+- token 存 localStorage（`winter.tokens`）
+- access token 过期自动用 refresh token 换新；刷新失败清空并跳 `/login`
+- 所有业务接口带 `Authorization: Bearer <access>`
+
+## 扩展性
+
+- 加页面：在 `src/pages/` 加组件 + `main.tsx` 加路由 + `Layout.tsx` 加导航项
+- 加资源 API：在 `src/types/api.ts` 加类型 + `src/api/resources.ts` 加方法，页面代码只调用封装后的 API
+- 换后端：只改 `vite.config.ts` 的 proxy target 和 `client.ts` 的 `BASE`
+
+## 边界
+
+- 前端**不直连 Ceph / Agent / PostgreSQL**，只走 `winter-server` 的 `/api/v1`
+- 业务写操作在后端是 `202 + task_id` 异步工单，前端不假设同步结果
+- 控制面与数据面分离（AGENTS.md 铁律）
