@@ -36,8 +36,14 @@ npm run build
 | --- | --- | --- |
 | 登录 | `/login` | `POST /v1/auth/login` |
 | 集群状态总览 | `/fleet` | `GET /v1/clusters` |
+| 新建集群 | `/clusters/new` | `POST /v1/clusters` → 202 + task_id |
 | 运营看板 | `/dashboard` | clusters + tasks + `/v1/system/queue` |
-| 任务中心 | `/tasks` | `GET /v1/tasks`、`GET /v1/tasks/:id` |
+| 任务中心 | `/tasks` | `GET /v1/tasks` |
+| 任务详情 | `/tasks/:id` | `GET /v1/tasks/:id` |
+
+**Day-1 闭环**：新建集群向导提交后拿到 `task_id`，直接跳到任务详情页跟踪进度。后端只落异步工单，实际 bootstrap 由 Agent 经 cephadm 完成（ADR-35）。
+
+注意后端 `capability` 是纳管模式 `managed` / `limited`，不是存储类型 RBD/RGW/CephFS；FSID 与 AZ ID 若填必须是合法 UUID。
 
 ## 目录
 

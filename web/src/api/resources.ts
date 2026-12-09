@@ -1,5 +1,7 @@
 import { api } from './client'
-import type { Cluster, Page, QueueStats, Task, TaskDetail, User } from '../types/api'
+import type {
+  Cluster, ClusterCreateReq, Page, QueueStats, Task, TaskDetail, User, WriteResult,
+} from '../types/api'
 
 export const authApi = {
   me: () => api.get<User>('/me'),
@@ -15,6 +17,7 @@ export const clusterApi = {
     const suffix = q.toString() ? `?${q}` : ''
     return api.get<Page<Cluster>>(`/clusters${suffix}`)
   },
+  create: (req: ClusterCreateReq) => api.post<WriteResult>('/clusters', req),
 }
 
 export const taskApi = {

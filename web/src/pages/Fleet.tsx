@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { clusterApi } from '../api/resources'
 import type { Cluster } from '../types/api'
 import { ApiFailure } from '../api/client'
@@ -32,6 +33,7 @@ export default function Fleet() {
           <div className="page-title">集群状态总览</div>
           <div className="page-desc">全部 Ceph 集群一屏可见 · 数据来自后端 API</div>
         </div>
+        <Link to="/clusters/new" className="btn btn-primary">＋ 新建集群</Link>
       </div>
 
       {error && <ErrorBox message={error} />}

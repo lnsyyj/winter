@@ -67,3 +67,20 @@ export interface QueueStats {
   depth: number
   oldest_task_age_seconds: number
 }
+
+// Backend capability means management mode, not Ceph storage type.
+export type ClusterCapability = 'managed' | 'limited'
+
+export interface ClusterCreateReq {
+  name: string
+  capability: ClusterCapability
+  fsid?: string
+  az_id?: string
+  params?: Record<string, unknown>
+}
+
+// All write endpoints return 202 + task_id (async work order, ADR-36).
+export interface WriteResult {
+  task_id: string
+  status: string
+}

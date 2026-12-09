@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { taskApi } from '../api/resources'
 import type { Task, TaskDetail } from '../types/api'
 import { ApiFailure } from '../api/client'
@@ -60,7 +61,7 @@ export default function Tasks() {
             <tbody>
               {items.map((t) => (
                 <tr key={t.id}>
-                  <td className="link mono" onClick={() => openDetail(t.id)}>{t.id}</td>
+                  <td className="mono"><Link className="link" to={`/tasks/${t.id}`}>{t.id}</Link></td>
                   <td className="mono">{t.type}</td>
                   <td className="sub mono">{t.cluster_id || '—'}</td>
                   <td><StatusBadge status={t.status} /></td>

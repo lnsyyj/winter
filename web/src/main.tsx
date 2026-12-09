@@ -8,6 +8,8 @@ import Login from './pages/Login'
 import Fleet from './pages/Fleet'
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
+import TaskDetailPage from './pages/TaskDetailPage'
+import NewCluster from './pages/NewCluster'
 import './styles.css'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -28,6 +30,8 @@ function App() {
         <Route path="/fleet" element={<Fleet />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/tasks" element={<Tasks />} />
+        <Route path="/tasks/:id" element={<TaskDetailPage />} />
+        <Route path="/clusters/new" element={<NewCluster />} />
       </Route>
       <Route path="/" element={<Navigate to={loadTokens() ? '/fleet' : '/login'} replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />

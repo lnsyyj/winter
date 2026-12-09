@@ -6,6 +6,7 @@ const NAV = [
     group: '全局',
     items: [
       { to: '/fleet', label: '集群状态总览', icon: '◈' },
+      { to: '/clusters/new', label: '新建集群', icon: '＋' },
       { to: '/dashboard', label: '运营看板', icon: '▦' },
     ],
   },
@@ -19,6 +20,7 @@ const NAV = [
 
 const TITLES: Record<string, string> = {
   '/fleet': '集群状态总览',
+  '/clusters/new': '新建集群',
   '/dashboard': '运营看板',
   '/tasks': '任务中心',
 }
