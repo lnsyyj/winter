@@ -5,13 +5,13 @@ import { useRequest } from '../hooks/useRequest'
 
 export default function TaskDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { data: task, error, loading } = useRequest(
+  const { data: task, error, traceId, loading } = useRequest(
     () => taskApi.get(id ?? ''),
     [id],
   )
 
   if (loading) return <div className="loading">加载中…</div>
-  if (error) return <><div className="page-head"><div className="page-title">任务详情</div></div><ErrorBox message={error} /><Link to="/tasks" className="btn">返回任务中心</Link></>
+  if (error) return <><div className="page-head"><div className="page-title">任务详情</div></div><ErrorBox message={error} traceId={traceId} /><Link to="/tasks" className="btn">返回任务中心</Link></>
   if (!task) return null
 
   return (

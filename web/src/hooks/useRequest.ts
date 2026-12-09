@@ -11,6 +11,7 @@ type RequestState<T> = {
   data: T | null
   loading: boolean
   error: string
+  traceId: string
   reload: () => void
   setData: (value: T) => void
 }
@@ -24,6 +25,7 @@ export function useRequest<T>(
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [traceId, setTraceId] = useState('')
   const [nonce, setNonce] = useState(0)
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
@@ -32,13 +34,17 @@ export function useRequest<T>(
     let cancelled = false
     setLoading(true)
     setError('')
+    setTraceId('')
     fetcherRef
       .current()
       .then((value) => {
         if (!cancelled) setData(value)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(errorMessage(err))
+        if (!cancelled) {
+          setError(errorMessage(err))
+          setTraceId(err instanceof ApiFailure ? err.traceId ?? '' : '')
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -48,5 +54,5 @@ export function useRequest<T>(
   }, [...deps, nonce])
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
-  return { data, loading, error, reload, setData }
+  return { data, loading, error, traceId, reload, setData }
 }

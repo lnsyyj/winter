@@ -4,7 +4,7 @@ import { ErrorBox } from '../components/ui'
 import { useRequest } from '../hooks/useRequest'
 
 export default function Dashboard() {
-  const { data, error } = useRequest(
+  const { data, error, traceId } = useRequest(
     async () => {
       const [c, t, q] = await Promise.all([
         clusterApi.list({ size: 1 }),
@@ -35,7 +35,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {error && <ErrorBox message={error} />}
+      {error && <ErrorBox message={error} traceId={traceId} />}
 
       <div className="grid g4">
         {cards.map((c) => (

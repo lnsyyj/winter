@@ -8,7 +8,7 @@ import RequireRole from '../components/RequireRole'
 export default function Fleet() {
   const [capability, setCapability] = useState('')
   const [health, setHealth] = useState('')
-  const { data, loading, error, reload } = useRequest(
+  const { data, loading, error, traceId, reload } = useRequest(
     () => clusterApi.list({ capability, health, size: 100 }),
     [capability, health],
   )
@@ -31,7 +31,7 @@ export default function Fleet() {
         </div>
       </div>
 
-      {error && <ErrorBox message={error} />}
+      {error && <ErrorBox message={error} traceId={traceId} />}
 
       <div className="grid g4" style={{ marginBottom: 16 }}>
         <div className="card stat">

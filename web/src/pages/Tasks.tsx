@@ -9,7 +9,7 @@ export default function Tasks() {
   const [status, setStatus] = useState('')
   const [detail, setDetail] = useState<TaskDetail | null>(null)
   const [detailError, setDetailError] = useState('')
-  const { data, loading, error, reload } = useRequest(
+  const { data, loading, error, traceId, reload } = useRequest(
     () => taskApi.list({ status, size: 100 }),
     [status],
   )
@@ -29,7 +29,7 @@ export default function Tasks() {
         </div>
       </div>
 
-      {error && <ErrorBox message={error} />}
+      {error && <ErrorBox message={error} traceId={traceId} />}
       {detailError && <ErrorBox message={detailError} />}
 
       <div className="card">

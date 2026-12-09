@@ -76,6 +76,12 @@ src/
 - access token 过期自动用 refresh token 换新；刷新失败清空并跳 `/login`
 - 所有业务接口带 `Authorization: Bearer <access>`
 
+## Trace ID 与排障
+
+- 后端审计中间件为每个写操作生成 UUID trace_id，注入请求上下文；错误响应体带 `trace_id`
+- 后端 `requestLog` 用 slog 输出结构化 JSON（method/path/status/duration_ms/trace_id/client_ip），与 VictoriaLogs 接入对齐
+- 前端 `ApiFailure` 接住 trace_id，`useRequest` 透出，错误提示里显示且可点击复制，报障时带上它即可反查审计链
+
 ## 扩展性
 
 - 加页面：在 `src/pages/` 加组件 + `main.tsx` 加路由 + `Layout.tsx` 加导航项（**已实测**：容量摘要页只改这 3 处，复用 Context 与 ui 组件，未动 api/types）

@@ -28,8 +28,29 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge kind={map[status] ?? 'gray'}>{status}</Badge>
 }
 
-export function ErrorBox({ message }: { message: string }) {
-  return <div className="error-box">加载失败：{message}</div>
+export function ErrorBox({ message, traceId }: { message: string; traceId?: string }) {
+  const copy = () => {
+    if (traceId) void navigator.clipboard?.writeText(traceId)
+  }
+  return (
+    <div className="error-box">
+      <div>加载失败：{message}</div>
+      {traceId && (
+        <div style={{ marginTop: 8, fontSize: 11, opacity: .85 }}>
+          Trace ID:{' '}
+          <code
+            className="mono"
+            onClick={copy}
+            title="点击复制"
+            style={{ cursor: 'pointer', borderBottom: '1px dotted currentColor' }}
+          >
+            {traceId}
+          </code>
+          <span style={{ marginLeft: 8 }}>（点击复制，便于报障）</span>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function fmtTime(v: string | null): string {

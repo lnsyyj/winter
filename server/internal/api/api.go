@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -71,15 +72,22 @@ func (s *Server) Router() *gin.Engine {
 
 // ---------- 中间件 ----------
 
+// requestLog emits one structured JSON line per request. trace_id is injected
+// by auditMutatingActions during c.Next(), so read it afterwards.
 func requestLog() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
-		// M0 只打一行，结构化日志等接入 VictoriaLogs 时再换
-		_, _ = gin.DefaultWriter.Write([]byte(
-			c.Request.Method + " " + c.Request.URL.Path +
-				" " + itoa(c.Writer.Status()) +
-				" " + time.Since(start).Truncate(time.Millisecond).String() + "\n"))
+		trace, _ := c.Get("trace_id")
+		traceID, _ := trace.(string)
+		slog.Info("http request",
+			"method", c.Request.Method,
+			"path", c.FullPath(),
+			"status", c.Writer.Status(),
+			"duration_ms", time.Since(start).Milliseconds(),
+			"trace_id", traceID,
+			"client_ip", c.ClientIP(),
+		)
 	}
 }
 
@@ -181,18 +189,4 @@ func mustUser(c *gin.Context) currentUser {
 	v, _ := c.Get("user")
 	u, _ := v.(currentUser)
 	return u
-}
-
-func itoa(i int) string {
-	if i == 0 {
-		return "0"
-	}
-	var b [8]byte
-	p := len(b)
-	for i > 0 {
-		p--
-		b[p] = byte('0' + i%10)
-		i /= 10
-	}
-	return string(b[p:])
 }
