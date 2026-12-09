@@ -18,10 +18,20 @@ import (
 	"github.com/lnsyyj/winter/server/internal/api"
 	"github.com/lnsyyj/winter/server/internal/config"
 	"github.com/lnsyyj/winter/server/internal/db"
+	"github.com/lnsyyj/winter/server/internal/logging"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	env := os.Getenv("APP_ENV")
+	if env == "" {
+		env = "dev"
+	}
+	logger, err := logging.Init(env)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "init logger: %v\n", err)
+		os.Exit(1)
+	}
+	defer func() { _ = logger.Sync() }()
 	if err := run(); err != nil {
 		slog.Error("服务异常退出", "error", err)
 		os.Exit(1)

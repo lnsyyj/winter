@@ -27,7 +27,7 @@ internal/api/                  Gin 路由、鉴权中间件、REST handler
 | `AUDIT_DATABASE_URL` | 否 | 同 `DATABASE_URL` | 审计库；M0 允许同实例，正式环境必须独立库 |
 | `JWT_SECRET` | 是 | — | 至少 32 字符；短了拒绝启动 |
 | `LISTEN_ADDR` | 否 | `127.0.0.1:8081` | 与 `deploy/group_vars/all.yml` 的 `nginx.api_upstream` 保持一致 |
-| `APP_ENV` | 否 | `dev` | 设为 `prod` 时 Gin 进 ReleaseMode |
+| `APP_ENV` | 否 | `dev` | 设为 `prod` 时 Gin 进 ReleaseMode；日志改用 JSON 编码（dev 为控制台编码） |
 | `ACCESS_TTL` | 否 | `15m` | 支持 `15m` 或纯秒数 `900` |
 | `REFRESH_TTL` | 否 | `168h` | 同上 |
 | `ADMIN_USER` | 否 | `admin` | break-glass 本地管理员 |
@@ -74,6 +74,15 @@ Nginx 侧 `location /api/ { proxy_pass http://127.0.0.1:8081/; }` 会剥掉 `/ap
   响应带 `Idempotency-Replayed: true`。
 - `type` 必须在 `internal/task.AllowedTypes` 白名单内，未知类型 400。
 - 错误统一 `{code, message, trace_id?}`，内部错误（含 DB 连接串）只进日志。
+
+## 日志（zap + slog 桥接）
+
+`internal/logging` 用 **zap** 作为底层结构化日志库，通过 `zapslog` 桥接标准 `slog` API：
+
+- 业务代码继续用 `slog.Info/Error`，底层自动走 zap，**无需改调用点**
+- `APP_ENV=prod`：JSON 编码（可直接被 VictoriaLogs 采集）；`dev`：控制台编码，级别为 Debug
+- 每条请求日志含 `method/path/status/duration_ms/trace_id/client_ip`；`trace_id` 由审计中间件注入，贯穿审计链与错误响应
+- caller 由 `zapslog.WithCaller(true)` 添加，指向 slog 调用点
 - 写操作先落审计 `intent`，审计不可用直接 503 拒绝执行（fail-closed）。
 
 ## 5. 任务表即队列（ADR-36）
