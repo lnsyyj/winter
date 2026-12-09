@@ -1,26 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clusterApi } from '../api/resources'
-import type { Cluster } from '../types/api'
-import { ApiFailure } from '../api/client'
 import { ErrorBox, fmtTime, HealthBadge } from '../components/ui'
+import { useRequest } from '../hooks/useRequest'
+import RequireRole from '../components/RequireRole'
 
 export default function Fleet() {
-  const [items, setItems] = useState<Cluster[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [capability, setCapability] = useState('')
   const [health, setHealth] = useState('')
-
-  useEffect(() => {
-    setLoading(true)
-    setError('')
-    clusterApi
-      .list({ capability, health, size: 100 })
-      .then((p) => setItems(p.items))
-      .catch((e) => setError(e instanceof ApiFailure ? e.message : '未知错误'))
-      .finally(() => setLoading(false))
-  }, [capability, health])
+  const { data, loading, error, reload } = useRequest(
+    () => clusterApi.list({ capability, health, size: 100 }),
+    [capability, health],
+  )
+  const items = data?.items ?? []
 
   const ok = items.filter((c) => c.health === 'HEALTH_OK').length
   const warn = items.filter((c) => c.health === 'HEALTH_WARN').length
@@ -33,7 +25,10 @@ export default function Fleet() {
           <div className="page-title">集群状态总览</div>
           <div className="page-desc">全部 Ceph 集群一屏可见 · 数据来自后端 API</div>
         </div>
-        <Link to="/clusters/new" className="btn btn-primary">＋ 新建集群</Link>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn" onClick={reload}>刷新</button>
+          <RequireRole><Link to="/clusters/new" className="btn btn-primary">＋ 新建集群</Link></RequireRole>
+        </div>
       </div>
 
       {error && <ErrorBox message={error} />}

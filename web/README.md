@@ -55,7 +55,14 @@ src/
 │   └── resources.ts    按资源的 API 方法
 ├── components/
 │   ├── Layout.tsx      侧边栏 + 顶栏 + 受保护出口
-│   └── ui.tsx          Badge / Bar / HealthBadge / StatusBadge 等
+│   ├── ui.tsx          Badge / Bar / HealthBadge / StatusBadge 等
+│   ├── ErrorBoundary   渲染错误兜底，单页崩溃不白屏
+│   ├── Toast.tsx       全局通知（useToast）
+│   ├── Confirm.tsx     危险操作二次确认（useConfirm，Promise API）
+│   └── RequireRole.tsx 角色门禁，对齐后端 viewer/operator/admin
+├── hooks/
+│   └── useRequest.ts   统一 data/loading/error/reload，页面不重复写状态
+├── config.ts           环境配置（VITE_API_BASE）
 ├── pages/              页面组件
 ├── stores/auth.tsx     鉴权 Context
 ├── types/api.ts        后端响应类型（与 Go json tag 对齐）
@@ -74,7 +81,9 @@ src/
 - 加页面：在 `src/pages/` 加组件 + `main.tsx` 加路由 + `Layout.tsx` 加导航项（**已实测**：容量摘要页只改这 3 处，复用 Context 与 ui 组件，未动 api/types）
 - 全局集群上下文：`src/stores/cluster.tsx` 提供 `currentClusterId`，顶栏选择器切换；写操作页面从中取 cluster_id。后端 clusters 目前不返回 region/zone，所以是单级集群选择器，不是三级级联
 - 加资源 API：在 `src/types/api.ts` 加类型 + `src/api/resources.ts` 加方法，页面代码只调用封装后的 API
-- 换后端：只改 `vite.config.ts` 的 proxy target 和 `client.ts` 的 `BASE`
+- 换后端：只改 `vite.config.ts` 的 proxy target 和 `.env` 的 `VITE_API_BASE`
+- 读数据：页面用 `useRequest(() => xxxApi.list(), [deps])`，自带 loading/error/reload
+- 写操作：用 `useConfirm()` 做二次确认、`useToast()` 反馈结果；用 `RequireRole` 包住入口（viewer 只读）
 
 ## 边界
 

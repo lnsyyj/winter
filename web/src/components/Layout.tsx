@@ -86,7 +86,8 @@ export default function Layout() {
               <div className="avatar">{user?.username?.slice(0, 1).toUpperCase() ?? '?'}</div>
               <span>{user?.username ?? '—'}</span>
             </div>
-            <button className="btn btn-sm" onClick={signOut}>退出</button>
+            <span className="sub">{user?.role ?? '—'}</span>
+          <button className="btn btn-sm" onClick={() => { void signOut() }}>退出</button>
           </div>
         </header>
         <main className="content">

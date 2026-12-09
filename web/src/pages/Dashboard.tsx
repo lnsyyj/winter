@@ -1,28 +1,23 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clusterApi, systemApi, taskApi } from '../api/resources'
-import type { QueueStats } from '../types/api'
 import { ErrorBox } from '../components/ui'
+import { useRequest } from '../hooks/useRequest'
 
 export default function Dashboard() {
-  const [clusters, setClusters] = useState<number | null>(null)
-  const [tasks, setTasks] = useState<number | null>(null)
-  const [queue, setQueue] = useState<QueueStats | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    Promise.all([
-      clusterApi.list({ size: 1 }),
-      taskApi.list({ size: 1 }),
-      systemApi.queue(),
-    ])
-      .then(([c, t, q]) => {
-        setClusters(c.total)
-        setTasks(t.total)
-        setQueue(q)
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : '未知错误'))
-  }, [])
+  const { data, error } = useRequest(
+    async () => {
+      const [c, t, q] = await Promise.all([
+        clusterApi.list({ size: 1 }),
+        taskApi.list({ size: 1 }),
+        systemApi.queue(),
+      ])
+      return { clusters: c.total, tasks: t.total, queue: q }
+    },
+    [],
+  )
+  const clusters = data?.clusters ?? null
+  const tasks = data?.tasks ?? null
+  const queue = data?.queue ?? null
 
   const cards = [
     { label: '集群数', value: clusters ?? '—', foot: '查看集群状态 →', to: '/fleet' },

@@ -1,29 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { taskApi } from '../api/resources'
-import type { Task, TaskDetail } from '../types/api'
-import { ApiFailure } from '../api/client'
+import type { TaskDetail } from '../types/api'
+import { errorMessage, useRequest } from '../hooks/useRequest'
 import { ErrorBox, fmtTime, StatusBadge } from '../components/ui'
 
 export default function Tasks() {
-  const [items, setItems] = useState<Task[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [detail, setDetail] = useState<TaskDetail | null>(null)
-
-  useEffect(() => {
-    setLoading(true)
-    setError('')
-    taskApi
-      .list({ status, size: 100 })
-      .then((p) => setItems(p.items))
-      .catch((e) => setError(e instanceof ApiFailure ? e.message : '未知错误'))
-      .finally(() => setLoading(false))
-  }, [status])
+  const [detailError, setDetailError] = useState('')
+  const { data, loading, error, reload } = useRequest(
+    () => taskApi.list({ status, size: 100 }),
+    [status],
+  )
+  const items = data?.items ?? []
 
   const openDetail = (id: string) => {
-    taskApi.get(id).then(setDetail).catch((e) => setError(e instanceof ApiFailure ? e.message : '详情加载失败'))
+    setDetailError('')
+    taskApi.get(id).then(setDetail).catch((e) => setDetailError(errorMessage(e, '详情加载失败')))
   }
 
   return (
@@ -36,10 +30,13 @@ export default function Tasks() {
       </div>
 
       {error && <ErrorBox message={error} />}
+      {detailError && <ErrorBox message={detailError} />}
 
       <div className="card">
         <div className="card-head">
           <div className="card-title">全部任务</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-sm" onClick={reload}>刷新</button>
           <select className="select" style={{ width: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">全部状态</option>
             <option value="PENDING">PENDING</option>
@@ -48,6 +45,7 @@ export default function Tasks() {
             <option value="FAILED">FAILED</option>
             <option value="DEAD_LETTER">DEAD_LETTER</option>
           </select>
+          </div>
         </div>
         {loading ? (
           <div className="loading">加载中…</div>

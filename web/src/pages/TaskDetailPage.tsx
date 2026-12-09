@@ -1,26 +1,14 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { taskApi } from '../api/resources'
-import { ApiFailure } from '../api/client'
-import type { TaskDetail } from '../types/api'
 import { ErrorBox, fmtTime, StatusBadge } from '../components/ui'
+import { useRequest } from '../hooks/useRequest'
 
 export default function TaskDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const [task, setTask] = useState<TaskDetail | null>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!id) return
-    setLoading(true)
-    setError('')
-    taskApi
-      .get(id)
-      .then(setTask)
-      .catch((e) => setError(e instanceof ApiFailure ? e.message : '详情加载失败'))
-      .finally(() => setLoading(false))
-  }, [id])
+  const { data: task, error, loading } = useRequest(
+    () => taskApi.get(id ?? ''),
+    [id],
+  )
 
   if (loading) return <div className="loading">加载中…</div>
   if (error) return <><div className="page-head"><div className="page-title">任务详情</div></div><ErrorBox message={error} /><Link to="/tasks" className="btn">返回任务中心</Link></>

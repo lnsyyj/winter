@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
+import { ToastProvider } from './components/Toast'
+import { ConfirmProvider } from './components/Confirm'
 import { AuthProvider, useAuth } from './stores/auth'
 import { ClusterProvider } from './stores/cluster'
 import { loadTokens } from './api/client'
@@ -12,6 +15,7 @@ import Tasks from './pages/Tasks'
 import TaskDetailPage from './pages/TaskDetailPage'
 import NewCluster from './pages/NewCluster'
 import Capacity from './pages/Capacity'
+import RequireRole from './components/RequireRole'
 import './styles.css'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -33,7 +37,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/tasks/:id" element={<TaskDetailPage />} />
-        <Route path="/clusters/new" element={<NewCluster />} />
+        <Route path="/clusters/new" element={<RequireRole><NewCluster /></RequireRole>} />
         <Route path="/capacity" element={<Capacity />} />
       </Route>
       <Route path="/" element={<Navigate to={loadTokens() ? '/fleet' : '/login'} replace />} />
@@ -44,12 +48,18 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ClusterProvider>
-          <App />
-        </ClusterProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ToastProvider>
+          <ConfirmProvider>
+            <AuthProvider>
+              <ClusterProvider>
+                <App />
+              </ClusterProvider>
+            </AuthProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )

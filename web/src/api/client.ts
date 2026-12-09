@@ -1,6 +1,7 @@
 import type { APIError, LoginResponse, RefreshResponse } from '../types/api'
+import { config } from '../config'
 
-const BASE = '/api/v1'
+const BASE = config.apiBase
 
 type Tokens = {
   access: string
