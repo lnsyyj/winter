@@ -40,6 +40,7 @@ npm run build
 | 运营看板 | `/dashboard` | clusters + tasks + `/v1/system/queue` |
 | 任务中心 | `/tasks` | `GET /v1/tasks` |
 | 任务详情 | `/tasks/:id` | `GET /v1/tasks/:id` |
+| 容量摘要 | `/capacity` | 复用集群 Context（扩展性实测页） |
 
 **Day-1 闭环**：新建集群向导提交后拿到 `task_id`，直接跳到任务详情页跟踪进度。后端只落异步工单，实际 bootstrap 由 Agent 经 cephadm 完成（ADR-35）。
 
@@ -70,7 +71,8 @@ src/
 
 ## 扩展性
 
-- 加页面：在 `src/pages/` 加组件 + `main.tsx` 加路由 + `Layout.tsx` 加导航项
+- 加页面：在 `src/pages/` 加组件 + `main.tsx` 加路由 + `Layout.tsx` 加导航项（**已实测**：容量摘要页只改这 3 处，复用 Context 与 ui 组件，未动 api/types）
+- 全局集群上下文：`src/stores/cluster.tsx` 提供 `currentClusterId`，顶栏选择器切换；写操作页面从中取 cluster_id。后端 clusters 目前不返回 region/zone，所以是单级集群选择器，不是三级级联
 - 加资源 API：在 `src/types/api.ts` 加类型 + `src/api/resources.ts` 加方法，页面代码只调用封装后的 API
 - 换后端：只改 `vite.config.ts` 的 proxy target 和 `client.ts` 的 `BASE`
 

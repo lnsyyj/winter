@@ -15,6 +15,14 @@ export interface LoginResponse {
   user: User
 }
 
+// Refresh rotates only the access token; the refresh token stays valid until
+// logout or expiry. Do not expect refresh_token here.
+export interface RefreshResponse {
+  access_token: string
+  token_type: string
+  expires_in: number
+}
+
 export interface APIError {
   code: string
   message: string

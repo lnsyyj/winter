@@ -1,4 +1,4 @@
-import type { APIError, LoginResponse } from '../types/api'
+import type { APIError, LoginResponse, RefreshResponse } from '../types/api'
 
 const BASE = '/api/v1'
 
@@ -54,9 +54,24 @@ async function refreshTokens(): Promise<boolean> {
     clearTokens()
     return false
   }
-  const data = (await res.json()) as LoginResponse
-  saveTokens({ access: data.access_token, refresh: data.refresh_token })
+  const data = (await res.json()) as RefreshResponse
+  // Backend rotates only the access token; keep the existing refresh token.
+  saveTokens({ access: data.access_token, refresh: tokens.refresh })
   return true
+}
+
+async function logoutRequest(): Promise<void> {
+  const tokens = loadTokens()
+  if (!tokens) return
+  try {
+    await fetch(`${BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: tokens.refresh }),
+    })
+  } catch {
+    // Network failure must not block local sign-out; token still expires.
+  }
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
@@ -94,6 +109,7 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
+  logout: logoutRequest,
   login: async (username: string, password: string) => {
     const res = await fetch(`${BASE}/auth/login`, {
       method: 'POST',

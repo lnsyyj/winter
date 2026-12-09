@@ -7,7 +7,7 @@ type AuthState = {
   user: User | null
   loading: boolean
   signIn: (username: string, password: string) => Promise<void>
-  signOut: () => void
+  signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -33,7 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u)
   }
 
-  const signOut = () => {
+  const signOut = async () => {
+    // Revoke the refresh token server-side, then clear local state regardless
+    // of network outcome (backend audit still records the logout attempt).
+    await api.logout()
     clearTokens()
     setUser(null)
   }
