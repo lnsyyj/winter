@@ -91,6 +91,8 @@ src/
 - 读数据：页面用 `useRequest(() => xxxApi.list(), [deps])`，自带 loading/error/reload
 - 写操作：用 `useConfirm()` 做二次确认、`useToast()` 反馈结果；用 `RequireRole` 包住入口（viewer 只读）
 
+模块依赖与改动影响面见 [实现层模块独立性](../docs/02-研发线/04-架构师/实现层模块独立性.md)。
+
 ## 边界
 
 - 前端**不直连 Ceph / Agent / PostgreSQL**，只走 `winter-server` 的 `/api/v1`
