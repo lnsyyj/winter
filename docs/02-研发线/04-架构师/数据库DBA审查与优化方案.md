@@ -1,7 +1,7 @@
 # 数据库 DBA 审查与优化方案
 
 > 审查日期：2026-12-10 · 范围：`server/internal/db/migrations/`（业务库 7 表 + 审计库 2 表）、所有 handler 的 SQL、任务队列与审计写入代码。
-> 原则：**不改变现有业务功能**，不修改已落地的 `0001`，所有修复通过 `0002` 向前兼容迁移完成。
+> 原则：**不改变现有业务功能**，不修改已落地的 `0001`，所有修复通过 `0002` / `0003` 向前兼容迁移完成。
 
 ## 1. 现状概览
 
@@ -86,7 +86,24 @@ audit_intents ──(trace_id 逻辑关联，无 FK)── audit_results
 | `audit_results.status` | CHECK `('ok','error')` | 与 `api.go:179` 实际写入值一致——**审查中曾误写为 'failed'，核对代码后修正** |
 **影响**：非法直写被拒绝；合法 API 路径不受影响。新增任务模板时需同步迁移。
 
-### 3.7 P3 · 未采纳/待后续的决策
+### 3.7 P2 · `updated_at` 加了列却无人维护（已修）
+
+**问题**：0002 给 6 张表加了 `updated_at`，但没有任何 handler 写它——值永远停在迁移时刻，等于白加。
+**修复**：`0003_updated_at_trigger.sql` 建 `set_updated_at()` 函数 + 6 个 `BEFORE UPDATE` 触发器。
+- 选触发器而非在每个 handler 里加 `SET updated_at=now()`：路径无关（API/Agent/手工 SQL 全覆盖），且不改任何业务代码，符合"不改变现有业务功能"。
+- 幂等：`CREATE OR REPLACE FUNCTION` + `DO $$` 检查 `pg_trigger` 存在性。
+**影响**：UPDATE 多一次触发器调用（极轻）；`updated_at` 从此反映真实最后修改时间。
+
+### 3.8 P2 · catch-all WHERE 抑制索引（已修）
+
+**问题**：`listTasks`/`listClusters` 用 `where ($1='' or status=$1) and ($2='' or cluster_id=$2)`，参数化 OR 让 planner 无法使用索引，只能全表扫。
+**修复**：
+- 抽 `buildFilter()` 纯函数，只在有筛选条件时拼 `where status = $1` 这类谓词；值仍全部参数化（无注入风险）。
+- 抽成纯函数是为可测：`query_test.go` 覆盖无筛选/单筛选/双筛选/中间空值/注入尝试 5 种情况。
+- 占位符序号按实际参数个数生成，limit/offset 顺延。
+**影响**：有筛选条件时可走索引；无筛选时行为不变；查询结果与原来完全一致。
+
+### 3.9 P3 · 未采纳/待后续的决策
 
 | 项 | 判断 | 原因 |
 | --- | --- | --- |
@@ -94,28 +111,32 @@ audit_intents ──(trace_id 逻辑关联，无 FK)── audit_results
 | `hosts.hostname` 全局唯一 | **保留** | Ceph 主机名需全局可解析，全局唯一是正确约束，不放宽 |
 | `mgmt_ip` 改 `inet` 类型 | 暂不改 | 类型变更需数据迁移且影响 handler 扫描，收益不足以承担风险 |
 | 审计按 `created_at` 分区 | 待 ADR-32 落地 | 属归档策略，非结构缺陷 |
-| `listTasks` 的 catch-all WHERE（`($1='' or status=$1)`） | 待数据量增长后优化 | 参数化 OR 会抑制索引；当前量级可忽略，量大后改动态 SQL |
 
 ## 4. 迁移安全设计
 
-因为 `runMigrations` **每次启动全量重跑所有 SQL、无版本表**，0002 全部采用幂等写法：
+因为 `runMigrations` **每次启动全量重跑所有 SQL、无版本表**，0002 / 0003 全部采用幂等写法：
 
 - 加列：`add column if not exists`
 - 加索引：`create index if not exists`
 - 加约束：`DO $$ ... pg_constraint 检查 ... $$` 包裹
 - 所有新增 CHECK / UNIQUE 用 `NOT VALID`：存量数据不阻断启动，只约束新写入
+- 触发器用 `CREATE OR REPLACE FUNCTION` + `pg_trigger` 存在性检查
 
 **若存量数据违反新约束**：迁移不会失败（NOT VALID），但下次 `VALIDATE CONSTRAINT` 前需先清理脏数据。唯一约束（trace_id）是例外——存量重复会阻断启动，这是刻意的 fail-closed。
 
 ## 5. 验证
 
 ```bash
-cd server && go test ./...          # 全过
+cd server && go test ./...          # 全过，含 query_test.go 的 5 个动态筛选用例
 cd web && npm run build             # tsc + vite 全过
 ```
 
-审查中对 SQL 做了括号平衡与 DO 块配对检查。本机无 PostgreSQL 实例，**未做真实迁移回放**——部署前应在等效 PG17 环境用存量数据快照演练一次 0002。
+审查中对 SQL 做了括号平衡与 DO 块配对检查。本机无 PostgreSQL 实例，**未做真实迁移回放**——部署前应在等效 PG17 环境用存量数据快照演练一次 0002 / 0003。
 
 ## 6. 回滚
 
-两个 0002 文件均为增量 DDL。回滚方式：`git revert` 对应提交后，在数据库执行反向 DDL（drop constraint / drop index / drop column），注意 `NOT VALID` 约束的删除不需校验，可直接 drop。
+0002 / 0003 均为增量 DDL。回滚方式：`git revert` 对应提交后，在数据库执行反向 DDL：
+- 0002：drop constraint / drop index / drop column
+- 0003：`drop trigger trg_<表>_updated_at on <表>`、`drop function set_updated_at()`
+
+`NOT VALID` 约束的删除不需校验，可直接 drop。
