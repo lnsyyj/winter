@@ -1,10 +1,10 @@
-# Ceph 管理平台 · 架构设计（v0.1 草案）
+# Ceph 管理平台 · 架构设计（v0.2）
 
 | 项目 | 内容 |
 | --- | --- |
 | 文档归属 | 架构师（Architect） |
-| 状态 | 草案 · 待技术评审 |
-| 版本 / 日期 | v0.1 / 2026-11-07 |
+| 状态 | 目标设计已定稿 · 实现状态见 [§15](#15-实现状态与偏差2026-12-10) |
+| 版本 / 日期 | v0.2 / 2026-12-10（v0.1 草案 2026-11-07） |
 | 输入 | 初版设想图、[PRD](../../01-产品线/01-产品经理/PRD-Ceph管理平台.md) |
 | 配套 | [架构决策与权衡分析](架构决策与权衡分析.md)（**必读**：设计理由、优点、缺点、弊端） |
 | 文档规范依据 | [《软件行业岗位全景图》](https://lnsyyj.github.io/posts/software-industry-job-roles/) 第 ④ 岗：架构师的产出为「架构设计 + trade-off 记录」 |
@@ -626,3 +626,92 @@ REST 资源分组（详见 [API 与数据模型设计](../03-开发工程师/API
 > ADR-17 改变了部署的**执行方式**（从手敲命令变成分阶段 playbook），不改任何运行期架构。它同时也是 G6「可重复」与 B1「交付成本可控」的落地手段。
 
 > ADR-07 曾被记为「已决策」而 D1 仍写「待决策」，是一处真实矛盾。2026-11-15 D1 以 **RabbitMQ** 关闭（ADR-12）、D3 以 **自建 Harbor** 关闭（ADR-16），ADR-07 标记为 `Rejected` 保留理由不删。**组件层选型已全部关闭**（最后一项 D7 由 ADR-21 关闭）。2026-11-15 傍晚 D1 再次改判：取消 RabbitMQ（[ADR-36](ADR-36-任务队列去MQ.md)），组件数由 9 类降为 8 类。剩余仅 D2 / D6 / D10 的实现层细节。
+
+
+### ADR 索引续（ADR-39 ~ ADR-64，2026-11 已确认）
+
+| ADR | 决策 |
+| --- | --- |
+| ADR-39 | PostgreSQL 单节点 HA 引导态与 1→3 在线扩容 |
+| ADR-40 | 单机 PostgreSQL → HA 集群的数据迁移 |
+| ADR-41 | 部署 stage 命名对齐软件名 |
+| ADR-42 | 单入口部署架构 |
+| ADR-43 | 全量逻辑入 role，site.yml 纯薄编排 |
+| ADR-44 | 编排逻辑归入软件 role |
+| ADR-45 | 配置与密码统一到不入库的 all.yml |
+| ADR-46 | 统一 inventory 与 LVS 角色拆分 |
+| ADR-47 | 每拓扑独立命名组 |
+| ADR-48 | 扁平 inventory 每进程一组 |
+| ADR-49 | 组名统一为软件名 |
+| ADR-50 | 配置项命名统一为软件名 |
+| ADR-51 | etcd 独立入口与 hostvars 修复 |
+| ADR-52 | etcd 配置独立于 pg_cluster |
+| ADR-53 | 所有 role 配置归位到软件字典 |
+| ADR-54 | 禁止 hosts-all，全用显式组 |
+| ADR-55 | 允许超融合部署 |
+| ADR-56 | 预检不做组校验与组 gating |
+| ADR-57 | OS 基线改为可配置白名单 |
+| ADR-58 | podman 独立 role |
+| ADR-59 | tag / role / inventory 三者同名 |
+| ADR-60 | 监控组件配置拆到各自软件字典 |
+| ADR-61 | platform 配置块拆分归位 |
+| ADR-62 | 剩余 role 变量归位到软件字典 |
+| ADR-63 | 恢复 role 自带 defaults 与分层 |
+| ADR-64 | 预检全部严格失败即停 |
+
+
+---
+
+## 15. 实现状态与偏差（2026-12-10）
+
+> 本文 §1~§14 描述的是**目标架构**（含 V1 组件如 LDAP、mTLS CA、task_steps 等）。本节是**当前落地代码**与目标设计的逐项对照，避免把「设计」误读为「已实现」。
+> 代码事实以仓库为准；详细审查见 [架构与设计全面审查报告](架构与设计全面审查报告.md) 与 [数据库 DBA 审查与优化方案](数据库DBA审查与优化方案.md)。
+
+### 15.1 已实现（与设计一致）
+
+| 目标设计 | 落地位置 | 状态 |
+| --- | --- | --- |
+| 控制面 / 数据面分离，平台不代理 IO | `server/` 只操作 PG，无 Ceph/SSH 调用 | ✅ |
+| Handler → Service → Store 分层 | `internal/api` 编排，底层包零内部依赖 | ✅ |
+| PG 任务表即队列，SKIP LOCKED + 租约 | `internal/task/queue.go` + 三个部分索引 | ✅ |
+| 异步工单 `202 + task_id` | POST handler 统一返回 | ✅ |
+| 审计独立库 + 两段式 + 链式哈希 | `internal/audit` + 独立连接池；intent fail-closed | ✅ |
+| Trace ID 贯通 | 审计生成 → zap 日志 → 错误响应 → 前端可复制展示 | ✅ |
+| 结构化日志（zap 后端） | `internal/logging` 用 zapslog 桥接，业务代码仍用 slog API | ✅ |
+| 会话 JWT + token_version + refresh 哈希存库 | ADR-34 核心机制 | ✅ |
+| HttpOnly + Secure + SameSite Cookie，禁止浏览器本地存储令牌 | `session.go` + 前端 `client.ts`；prod 用 `__Host-` 前缀 + 双提交 CSRF | ✅ 2026-12-10 补齐 |
+| 聚合根按 cluster 隔离写操作 | 后端按 body 的 cluster_id 校验；前端有全局集群上下文 | ✅ 前端为单级选择器，region/az 待后端补字段 |
+| Agent 拉模式派单接口 | `/v1/agent/tasks/{claim,renew,finish}` + `agent_tokens` 表 | ✅ 2026-12-10 补齐，认证为过渡方案（见 15.2） |
+
+### 15.2 实现与目标的有意偏差
+
+| 目标设计 | 当前实现 | 性质与原因 |
+| --- | --- | --- |
+| ADR-28：Agent 两层 CA mTLS + 证书链/DB 双校验 | `agent_tokens` 预共享哈希令牌鉴权 | **过渡方案**：完整 PKI 是独立工程；mTLS 落地后在 `requireAgent` 叠加证书校验，接口不变 |
+| ADR-34：口令哈希 Argon2id | `bcrypt`（golang.org/x/crypto/bcrypt） | **已知偏离，刻意不改**：存量 bcrypt 哈希无法用 Argon2 验证，强行切换需全员重置密码；留待 V1 账号迁移 |
+| ADR-34：jti 黑名单（单会话撤销） | 仅 `token_version`（全员）+ refresh `revoked_at`（单会话） | **部分实现**：当前登出撤销 refresh + 全员 ver 自增已覆盖主要场景；jti 黑名单表未建 |
+| §8 数据模型 16 张表 | M0 落地 8 张（业务 6 + 审计 2，含新增 `agent_tokens`） | **分期实施**：`credentials`/`task_steps`/`agent_certs`/`ca_state`/`roles`/`grants` 等属 V1，M0 不做 |
+| §5.3 Reconciler 状态对账 | `drift_state` 字段与 `last_sync_at` 已建，无主动对账进程 | **字段先行**：对账逻辑待 V1 |
+| §4 技术栈中的 LDAP / OIDC / VictoriaLogs | 仅本地账号 + zap 输出 JSON（可被 VL 采集） | **分期**：LDAP V1；VL 采集与告警链路由部署层落地 |
+| §8 `clusters.capability` 含义 | SQL 为 `managed/limited`（纳管模式），前端筛选沿用 | 与设计文档文字一致；需注意与 RBD/RGW/CephFS 那个「能力」维度区分 |
+
+### 15.3 近期架构变更时间线
+
+| 日期 | 变更 | 提交 |
+| --- | --- | --- |
+| 2026-12-09 | 修 refresh/退出登录 bug；补集群上下文；实测扩展性 | `6f88759` |
+| 2026-12-09 | 前端工程框架（useRequest/ErrorBoundary/Toast/Confirm/RequireRole/config） | `5413145` |
+| 2026-12-09 | Trace ID 贯通日志与前端；日志换 zap | `7388822` / `29ed4f7` |
+| 2026-12-10 | 模块独立性文档；DBA 审查与 0002/0003 迁移 | `3135c0f` / `b278f3f` 等 |
+| 2026-12-10 | 修状态值不一致（SUCCEEDED/ok）；动态 SQL 优化；修 UNIQUE NOT VALID 语法 | `afbf9b7` / `d724e28` / `0b4fdeb` |
+| 2026-12-10 | 全面审查 + 9 项修复：安全、Cookie 鉴权、派单链路 | `aa0dac7` / `b9372f9` / `a957f16` / `05a0c33` |
+
+### 15.4 真机待验清单
+
+本机无 PostgreSQL 实例，以下需真机验证：
+
+1. 迁移 `0001~0004` 在 PG17 存量快照上回放（含 NOT VALID 与 `agent_tokens` 表）
+2. 部署前跑重名检测：`select az_id, name, count(*) from clusters group by az_id, name having count(*) > 1;`
+3. Cookie 登录 + CSRF 写操作全流程（prod 下 `__Host-` 前缀需 HTTPS）
+4. Agent 派单 → 心跳 → 回报端到端（当前无 Agent 可执行代码，仅有接口）
+5. 存量用户需重新登录（本地存储的旧令牌已失效，且这是 ADR-34 要求）
