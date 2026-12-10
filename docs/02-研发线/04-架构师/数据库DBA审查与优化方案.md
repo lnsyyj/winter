@@ -52,8 +52,13 @@ audit_intents ──(trace_id 逻辑关联，无 FK)── audit_results
 **问题**：`regions.name`、`azs(region_id,name)`、`hosts.hostname` 都有唯一约束，唯独集群名没有，同 AZ 可建重名集群。
 **修复**：`0002` 加 `unique nulls not distinct (az_id, name)`。
 - `NULLS NOT DISTINCT`（PG15+，本项目 PG17）：让 az_id 为空的两条记录也参与唯一判断，防止未归属集群重名。
-- `NOT VALID`：存量重名数据不阻断部署，新写入立即受约束；清理后可 `VALIDATE CONSTRAINT` 补校验。
+- 不加 `NOT VALID`：PG 的 `NOT VALID` 仅支持 FK/CHECK，UNIQUE 不支持（真机校验中发现并修正）。
 **影响**：新写入的同 AZ 重名集群会被拒绝；存量数据不变。
+**真机前置检查**（部署前必跑）：
+```sql
+select az_id, name, count(*) from clusters group by az_id, name having count(*) > 1;
+```
+"UNIQUE 不支持 NOT VALID"：初版曾给该约束加 `NOT VALID`，PG17 文档明确 `NOT VALID` 仅允许 FOREIGN KEY 与 CHECK，已去掉；存量重名时启动失败是刻意的 fail-closed。
 
 ### 3.3 P1 · 外键列缺索引（已修）
 
@@ -119,10 +124,10 @@ audit_intents ──(trace_id 逻辑关联，无 FK)── audit_results
 - 加列：`add column if not exists`
 - 加索引：`create index if not exists`
 - 加约束：`DO $$ ... pg_constraint 检查 ... $$` 包裹
-- 所有新增 CHECK / UNIQUE 用 `NOT VALID`：存量数据不阻断启动，只约束新写入
+- 所有新增 CHECK 用 `NOT VALID`：存量数据不阻断启动，只约束新写入；UNIQUE 不支持 `NOT VALID`，存量重复会阻断启动
 - 触发器用 `CREATE OR REPLACE FUNCTION` + `pg_trigger` 存在性检查
 
-**若存量数据违反新约束**：迁移不会失败（NOT VALID），但下次 `VALIDATE CONSTRAINT` 前需先清理脏数据。唯一约束（trace_id）是例外——存量重复会阻断启动，这是刻意的 fail-closed。
+**若存量数据违反新约束**：CHECK 约束因 `NOT VALID` 不会阻断启动，但下次 `VALIDATE CONSTRAINT` 前需先清理脏数据；UNIQUE 约束（clusters 同名、审计 trace_id 重复）会阻断启动——这是刻意的 fail-closed，部署前须按 3.2 节与审计 trace 检测 SQL 确认无重复。
 
 ## 5. 验证
 
@@ -131,7 +136,8 @@ cd server && go test ./...          # 全过，含 query_test.go 的 5 个动态
 cd web && npm run build             # tsc + vite 全过
 ```
 
-审查中对 SQL 做了括号平衡与 DO 块配对检查。本机无 PostgreSQL 实例，**未做真实迁移回放**——部署前应在等效 PG17 环境用存量数据快照演练一次 0002 / 0003。
+审查中对 SQL 做了**语法级解析**：用 `pglast`（libpg_query，PostgreSQL 官方解析器绑定）逐文件 parse，5 个迁移文件全部通过（此前括号平衡检查无法发现 `UNIQUE ... NOT VALID` 这类语法/语义错误，已因此修正 0002）。
+本机无 PostgreSQL 实例，**未做真实迁移回放**——部署前应在等效 PG17 环境用存量数据快照演练一次 0002 / 0003，并执行 3.2 节的重名检测 SQL。
 
 ## 6. 回滚
 

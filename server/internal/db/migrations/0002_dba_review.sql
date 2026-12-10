@@ -8,8 +8,10 @@
 
 -- 1. clusters: unique name within an AZ. az_id is nullable, so use
 --    NULLS NOT DISTINCT (PG15+) to prevent two unassigned clusters sharing a name.
---    NOT VALID: existing duplicate rows do not block deployment; new writes are
---    enforced immediately. Operators can run VALIDATE CONSTRAINT after cleanup.
+--    NOTE: UNIQUE does NOT support NOT VALID (PG docs: only FK and CHECK do).
+--    If legacy duplicates exist this fails startup — fail-closed by design.
+--    Pre-deploy check:
+--      select az_id, name, count(*) from clusters group by az_id, name having count(*) > 1;
 do $$
 begin
   if not exists (
@@ -17,7 +19,7 @@ begin
     where conname = 'clusters_az_name_uniq' and conrelid = 'clusters'::regclass
   ) then
     alter table clusters add constraint clusters_az_name_uniq
-      unique nulls not distinct (az_id, name) not valid;
+      unique nulls not distinct (az_id, name);
   end if;
 end $$;
 
