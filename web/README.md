@@ -30,7 +30,7 @@ npm run build
 # 产物在 dist/，由 nginx 静态托管 + /api 反代到 winter-server
 ```
 
-## 已实现页面（第一版）
+## 已实现页面（更新于 2026-12-10）
 
 | 页面 | 路径 | 数据来源 |
 | --- | --- | --- |
@@ -41,6 +41,8 @@ npm run build
 | 任务中心 | `/tasks` | `GET /v1/tasks` |
 | 任务详情 | `/tasks/:id` | `GET /v1/tasks/:id` |
 | 容量摘要 | `/capacity` | 复用集群 Context（扩展性实测页） |
+
+鉴权按 ADR-34 用 HttpOnly Cookie + 双提交 CSRF，浏览器端不存储令牌。
 
 **Day-1 闭环**：新建集群向导提交后拿到 `task_id`，直接跳到任务详情页跟踪进度。后端只落异步工单，实际 bootstrap 由 Agent 经 cephadm 完成（ADR-35）。
 
@@ -88,7 +90,7 @@ src/
 - 全局集群上下文：`src/stores/cluster.tsx` 提供 `currentClusterId`，顶栏选择器切换；写操作页面从中取 cluster_id。后端 clusters 目前不返回 region/zone，所以是单级集群选择器，不是三级级联
 - 加资源 API：在 `src/types/api.ts` 加类型 + `src/api/resources.ts` 加方法，页面代码只调用封装后的 API
 - 换后端：只改 `vite.config.ts` 的 proxy target 和 `.env` 的 `VITE_API_BASE`
-- 读数据：页面用 `useRequest(() => xxxApi.list(), [deps])`，自带 loading/error/reload
+- 读数据：页面用 `useRequest(() => xxxApi.list(), [deps])`，自带 loading/error/reload；deps 必须是**固定长度**的基本值数组（会展开进 useEffect 依赖）
 - 写操作：用 `useConfirm()` 做二次确认、`useToast()` 反馈结果；用 `RequireRole` 包住入口（viewer 只读）
 
 模块依赖与改动影响面见 [实现层模块独立性](../docs/02-研发线/04-架构师/实现层模块独立性.md)。

@@ -18,6 +18,8 @@ type RequestState<T> = {
 
 // The async-request shape every read page needs. `deps` controls re-fetching;
 // callers must pass stable primitive values, not inline objects.
+// IMPORTANT: deps must be a FIXED-LENGTH array. It is spread into useEffect's
+// dependency list; a changing length triggers a React warning and stale fetches.
 export function useRequest<T>(
   fetcher: () => Promise<T>,
   deps: DependencyList,
