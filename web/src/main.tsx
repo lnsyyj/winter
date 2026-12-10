@@ -6,7 +6,6 @@ import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/Confirm'
 import { AuthProvider, useAuth } from './stores/auth'
 import { ClusterProvider } from './stores/cluster'
-import { loadTokens } from './api/client'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Fleet from './pages/Fleet'
@@ -40,7 +39,7 @@ function App() {
         <Route path="/clusters/new" element={<RequireRole><NewCluster /></RequireRole>} />
         <Route path="/capacity" element={<Capacity />} />
       </Route>
-      <Route path="/" element={<Navigate to={loadTokens() ? '/fleet' : '/login'} replace />} />
+      <Route path="/" element={<Navigate to="/fleet" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

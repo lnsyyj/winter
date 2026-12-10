@@ -1,33 +1,7 @@
-import type { APIError, LoginResponse, RefreshResponse } from '../types/api'
+import type { APIError, LoginResponse } from '../types/api'
 import { config } from '../config'
 
 const BASE = config.apiBase
-
-type Tokens = {
-  access: string
-  refresh: string
-}
-
-const TOKEN_KEY = 'winter.tokens'
-
-export function loadTokens(): Tokens | null {
-  try {
-    const raw = localStorage.getItem(TOKEN_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Tokens
-    return parsed.access && parsed.refresh ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-export function saveTokens(t: Tokens): void {
-  localStorage.setItem(TOKEN_KEY, JSON.stringify(t))
-}
-
-export function clearTokens(): void {
-  localStorage.removeItem(TOKEN_KEY)
-}
 
 export class ApiFailure extends Error {
   constructor(
@@ -43,51 +17,38 @@ export class ApiFailure extends Error {
 
 let refreshing: Promise<boolean> | null = null
 
-async function refreshTokens(): Promise<boolean> {
-  const tokens = loadTokens()
-  if (!tokens) return false
+async function refreshSession(): Promise<boolean> {
+  // HttpOnly refresh cookie is sent automatically; no token exists in JS.
   const res = await fetch(`${BASE}/auth/refresh`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: tokens.refresh }),
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
   })
-  if (!res.ok) {
-    clearTokens()
-    return false
-  }
-  const data = (await res.json()) as RefreshResponse
-  // Backend rotates only the access token; keep the existing refresh token.
-  saveTokens({ access: data.access_token, refresh: tokens.refresh })
-  return true
+  return res.ok
 }
 
-async function logoutRequest(): Promise<void> {
-  const tokens = loadTokens()
-  if (!tokens) return
-  try {
-    await fetch(`${BASE}/auth/logout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: tokens.refresh }),
-    })
-  } catch {
-    // Network failure must not block local sign-out; token still expires.
-  }
+function csrfToken(): string {
+  const prefix = location.protocol === 'https:' ? '__Host-' : ''
+  const name = prefix + 'winter_csrf'
+  const match = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'))
+  return match ? decodeURIComponent(match[2]) : ''
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
-  const tokens = loadTokens()
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
   if (init.body) headers.set('Content-Type', 'application/json')
-  if (tokens?.access) headers.set('Authorization', `Bearer ${tokens.access}`)
+  // Double-submit CSRF for cookie-authenticated writes.
+  const token = csrfToken()
+  if (token && init.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method)) {
+    headers.set('X-CSRF-Token', token)
+  }
 
-  const res = await fetch(BASE + path, { ...init, headers })
+  const res = await fetch(BASE + path, { ...init, headers, credentials: 'include' })
 
   if (res.status === 401 && retry) {
-    if (!refreshing) refreshing = refreshTokens().finally(() => { refreshing = null })
+    if (!refreshing) refreshing = refreshSession().finally(() => { refreshing = null })
     if (await refreshing) return request<T>(path, init, false)
-    clearTokens()
     window.location.assign('/login')
     throw new ApiFailure(401, 'UNAUTHORIZED', '登录已过期')
   }
@@ -110,11 +71,18 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
-  logout: logoutRequest,
+  logout: async (): Promise<void> => {
+    try {
+      await request('/auth/logout', { method: 'POST' })
+    } catch {
+      // Network failure must not block local UI cleanup.
+    }
+  },
   login: async (username: string, password: string) => {
     const res = await fetch(`${BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ username, password }),
     })
     if (!res.ok) {
@@ -127,7 +95,6 @@ export const api = {
       throw new ApiFailure(res.status, err.code, err.message, err.trace_id)
     }
     const data = (await res.json()) as LoginResponse
-    saveTokens({ access: data.access_token, refresh: data.refresh_token })
     return data.user
   },
 }

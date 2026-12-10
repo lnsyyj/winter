@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { authApi } from '../api/resources'
-import { api, clearTokens, loadTokens } from '../api/client'
+import { api } from '../api/client'
 import type { User } from '../types/api'
 
 type AuthState = {
@@ -16,15 +16,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // ADR-34: session lives in HttpOnly cookies. Probe /me to learn if logged in.
   useEffect(() => {
-    if (!loadTokens()) {
-      setLoading(false)
-      return
-    }
     authApi
       .me()
       .then(setUser)
-      .catch(() => clearTokens())
+      .catch(() => setUser(null))
       .finally(() => setLoading(false))
   }, [])
 
@@ -34,10 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
-    // Revoke the refresh token server-side, then clear local state regardless
-    // of network outcome (backend audit still records the logout attempt).
     await api.logout()
-    clearTokens()
     setUser(null)
   }
 

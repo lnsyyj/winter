@@ -54,6 +54,8 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 
+	// ADR-34: set HttpOnly cookies; JSON body is kept for non-browser clients.
+	s.setAuthCookies(c, access, plain)
 	c.JSON(http.StatusOK, gin.H{
 		"access_token":  access,
 		"refresh_token": plain,
@@ -63,18 +65,14 @@ func (s *Server) login(c *gin.Context) {
 	})
 }
 
-type refreshReq struct {
-	RefreshToken string `json:"refresh_token" binding:"required"`
-}
-
 // POST /v1/auth/refresh
 func (s *Server) refresh(c *gin.Context) {
-	var req refreshReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "refresh_token 必填")
+	refreshToken := refreshTokenFrom(c)
+	if refreshToken == "" {
+		fail(c, http.StatusUnauthorized, codeUnauthorized, "刷新令牌缺失")
 		return
 	}
-	digest := auth.HashRefreshToken(req.RefreshToken)
+	digest := auth.HashRefreshToken(refreshToken)
 
 	var (
 		id, username, role string
@@ -96,6 +94,9 @@ func (s *Server) refresh(c *gin.Context) {
 		fail(c, http.StatusInternalServerError, codeInternal, "签发令牌失败")
 		return
 	}
+	// Refresh rotates only the access token; keep the existing refresh cookie.
+	// Re-set it below from the incoming value so __Host- cookies survive.
+	s.setAuthCookies(c, access, refreshToken)
 	c.JSON(http.StatusOK, gin.H{
 		"access_token": access,
 		"token_type":   "Bearer",
@@ -105,17 +106,19 @@ func (s *Server) refresh(c *gin.Context) {
 
 // POST /v1/auth/logout
 func (s *Server) logout(c *gin.Context) {
-	var req refreshReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "refresh_token 必填")
+	refreshToken := refreshTokenFrom(c)
+	if refreshToken == "" {
+		s.clearAuthCookies(c)
+		c.JSON(http.StatusOK, gin.H{"status": "logged_out"})
 		return
 	}
 	if _, err := s.db.Pool.Exec(c,
 		`update refresh_tokens set revoked_at = now() where token_hash = $1 and revoked_at is null`,
-		auth.HashRefreshToken(req.RefreshToken)); err != nil {
+		auth.HashRefreshToken(refreshToken)); err != nil {
 		fail(c, http.StatusInternalServerError, codeInternal, "注销失败")
 		return
 	}
+	s.clearAuthCookies(c)
 	c.JSON(http.StatusOK, gin.H{"status": "logged_out"})
 }
 
