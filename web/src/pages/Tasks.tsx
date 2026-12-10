@@ -40,8 +40,9 @@ export default function Tasks() {
           <select className="select" style={{ width: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">全部状态</option>
             <option value="PENDING">PENDING</option>
+            <option value="RETRYING">RETRYING</option>
             <option value="RUNNING">RUNNING</option>
-            <option value="SUCCESS">SUCCESS</option>
+            <option value="SUCCEEDED">SUCCEEDED</option>
             <option value="FAILED">FAILED</option>
             <option value="DEAD_LETTER">DEAD_LETTER</option>
           </select>

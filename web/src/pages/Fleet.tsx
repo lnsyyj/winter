@@ -51,7 +51,7 @@ export default function Fleet() {
         </div>
         <div className="card stat">
           <div className="stat-label">状态漂移</div>
-          <div className="stat-val" style={{ fontSize: 18 }}>{items.filter((c) => c.drift_state !== 'in_sync').length}</div>
+          <div className="stat-val" style={{ fontSize: 18 }}>{items.filter((c) => c.drift_state !== 'ok').length}</div>
           <div className="stat-foot">与 Ceph 实际状态不一致</div>
         </div>
       </div>
@@ -91,7 +91,7 @@ export default function Fleet() {
                   <td><span className="badge b-info">{c.capability}</span></td>
                   <td><HealthBadge health={c.health} /></td>
                   <td>{c.ceph_version || '—'}</td>
-                  <td>{c.drift_state === 'in_sync' ? <span className="badge b-ok">一致</span> : <span className="badge b-warn">{c.drift_state}</span>}</td>
+                  <td>{c.drift_state === 'ok' ? <span className="badge b-ok">一致</span> : <span className="badge b-warn">{c.drift_state}</span>}</td>
                   <td>{fmtTime(c.last_sync_at)}</td>
                 </tr>
               ))}

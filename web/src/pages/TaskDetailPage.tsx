@@ -68,7 +68,7 @@ export default function TaskDetailPage() {
               {JSON.stringify(task.params, null, 2)}
             </pre>
             <div className="sub" style={{ marginTop: 14, lineHeight: 1.8 }}>
-              状态流转：PENDING → RUNNING → SUCCESS / FAILED / CANCELLED（ADR-25）。
+              状态流转：PENDING → RUNNING → SUCCEEDED / FAILED / CANCELED；瞬时错误进入 RETRYING（ADR-25）。
               重试/取消属于写操作，须先切换到目标集群后在对应功能页执行。
             </div>
           </div>

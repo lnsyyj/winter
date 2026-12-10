@@ -22,8 +22,8 @@ export function HealthBadge({ health }: { health: string }) {
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'gray'> = {
-    PENDING: 'gray', RUNNING: 'info', SUCCESS: 'ok', FAILED: 'danger',
-    CANCELLED: 'gray', DEAD_LETTER: 'danger',
+    PENDING: 'gray', RUNNING: 'info', RETRYING: 'warn', SUCCEEDED: 'ok',
+    FAILED: 'danger', CANCELED: 'gray', DEAD_LETTER: 'danger',
   }
   return <Badge kind={map[status] ?? 'gray'}>{status}</Badge>
 }

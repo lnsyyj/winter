@@ -50,7 +50,10 @@ export interface Cluster {
   last_sync_at: string | null
 }
 
-export type TaskStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'DEAD_LETTER'
+// Values must match the SQL CHECK in 0001_business.sql and ADR-25.
+// RETRYING is a transient step state: the task itself stays RUNNING, but the
+// status column may carry RETRYING during backoff (see queue.Stats).
+export type TaskStatus = 'PENDING' | 'RUNNING' | 'RETRYING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED' | 'DEAD_LETTER'
 
 export interface Task {
   id: string
