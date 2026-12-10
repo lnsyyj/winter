@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -150,22 +151,32 @@ func (s *Server) listTasks(c *gin.Context) {
 		}
 	}
 
-	where := `where ($1 = '' or status = $1)
-	            and ($2 = '' or cluster_id = nullif($2, '')::uuid)`
+	// Build the WHERE clause dynamically. A catch-all `($1='' or status=$1)`
+	// prevents the planner from using indexes; appending predicates only when a
+	// filter is present lets it use tasks_cluster_idx / partial status indexes.
+	// All values stay parameterized — no user text is concatenated.
+	where, args := buildFilter([]filterValue{
+		{column: "status", value: status},
+		{column: "cluster_id", value: clusterID, cast: "::uuid"},
+	})
+
 	var total int
 	if err := s.db.Pool.QueryRow(c,
-		`select count(*) from tasks `+where, status, clusterID).Scan(&total); err != nil {
+		`select count(*) from tasks `+where, args...).Scan(&total); err != nil {
 		slog.Error("统计任务失败", "error", err)
 		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
 		return
 	}
 
+	limitArg := "$" + strconv.Itoa(len(args)+1)
+	offsetArg := "$" + strconv.Itoa(len(args)+2)
 	rows, err := s.db.Pool.Query(c, `
 		select id::text, type, coalesce(cluster_id::text, ''), status, attempt_count,
 		       coalesce(error_code, ''), created_at, started_at, finished_at
 		  from tasks `+where+`
 		 order by created_at desc
-		 limit $3 offset $4`, status, clusterID, p.Size, p.Offset)
+		 limit `+limitArg+` offset `+offsetArg,
+		append(args, p.Size, p.Offset)...)
 	if err != nil {
 		slog.Error("查询任务失败", "error", err)
 		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")

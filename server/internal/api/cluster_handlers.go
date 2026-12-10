@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -36,23 +37,31 @@ func (s *Server) listClusters(c *gin.Context) {
 	capability := c.Query("capability")
 	health := c.Query("health")
 
-	where := `where ($1 = '' or capability = $1)
-	            and ($2 = '' or health = $2)`
+	// Dynamic predicates instead of `($1='' or col=$1)` so the planner can use
+	// indexes when a filter is supplied. Values remain parameterized.
+	where, args := buildFilter([]filterValue{
+		{column: "capability", value: capability},
+		{column: "health", value: health},
+	})
+
 	var total int
 	if err := s.db.Pool.QueryRow(c,
-		`select count(*) from clusters `+where, capability, health).Scan(&total); err != nil {
+		`select count(*) from clusters `+where, args...).Scan(&total); err != nil {
 		slogError("统计集群失败", err)
 		fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
 		return
 	}
 
+	limitArg := "$" + strconv.Itoa(len(args)+1)
+	offsetArg := "$" + strconv.Itoa(len(args)+2)
 	rows, err := s.db.Pool.Query(c, `
 		select id::text, name, coalesce(fsid, ''), coalesce(az_id::text, ''), capability,
 		       coalesce(ceph_version, ''), coalesce(health, ''), drift_state,
 		       created_at, last_sync_at
 		  from clusters `+where+`
 		 order by created_at desc
-		 limit $3 offset $4`, capability, health, p.Size, p.Offset)
+		 limit `+limitArg+` offset `+offsetArg,
+		append(args, p.Size, p.Offset)...)
 	if err != nil {
 		slogError("查询集群失败", err)
 		fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
