@@ -52,7 +52,9 @@ func (r *Recorder) Result(ctx context.Context, traceID, status string, detail an
 	}
 
 	var prev string
-	err = tx.QueryRow(ctx, `select hash from audit_results order by created_at desc limit 1`).Scan(&prev)
+	// created_at may tie at millisecond precision under concurrency; add a
+	// deterministic tiebreaker so the hash chain has one unambiguous tail.
+	err = tx.QueryRow(ctx, `select hash from audit_results order by created_at desc, trace_id desc limit 1`).Scan(&prev)
 	if err != nil {
 		prev = "" // 首条
 	}

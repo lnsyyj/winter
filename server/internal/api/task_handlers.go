@@ -144,6 +144,10 @@ func (s *Server) listTasks(c *gin.Context) {
 	p := parsePagination(c)
 	status := c.Query("status")
 	clusterID := c.Query("cluster_id")
+	if status != "" && !task.IsValidStatus(status) {
+		fail(c, http.StatusBadRequest, codeBadRequest, "status 不是合法任务状态")
+		return
+	}
 	if clusterID != "" {
 		if _, err := uuid.Parse(clusterID); err != nil {
 			fail(c, http.StatusBadRequest, codeBadRequest, "cluster_id 不是合法 UUID")

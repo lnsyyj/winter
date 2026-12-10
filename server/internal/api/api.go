@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -39,7 +38,7 @@ func (s *Server) Router() *gin.Engine {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
-	r.Use(gin.Recovery(), requestLog(), cors())
+	r.Use(gin.Recovery(), requestLog(), cors(s.cfg.Env))
 
 	r.GET("/healthz", s.health)
 
@@ -50,9 +49,19 @@ func (s *Server) Router() *gin.Engine {
 		a.POST("/refresh", s.refresh)
 		a.POST("/logout", s.logout)
 
+		// Agent pull-mode: separate credential, outside the browser CSRF/auth stack.
+		ag := v1.Group("/agent")
+		ag.Use(s.requireAgent())
+		{
+			ag.POST("/tasks/claim", s.agentClaim)
+			ag.POST("/tasks/:id/renew", s.agentRenew)
+			ag.POST("/tasks/:id/finish", s.agentFinish)
+		}
+
 		// 以下都需要 access token
 		priv := v1.Group("")
 		priv.Use(s.requireAuth())
+		priv.Use(requireCSRF())
 		priv.Use(s.auditMutatingActions())
 		{
 			priv.GET("/me", s.me)
@@ -91,15 +100,25 @@ func requestLog() gin.HandlerFunc {
 	}
 }
 
-func cors() gin.HandlerFunc {
+// devOrigins are the only cross-origin callers we tolerate, and only in dev.
+// Production is same-origin behind nginx and must never emit CORS headers.
+var devOrigins = map[string]bool{
+	"http://localhost:5173": true,
+	"http://127.0.0.1:5173": true,
+}
+
+func cors(env string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 同域经 Nginx 反代，正常不需要 CORS；这里只放开本地调试
-		if origin := c.GetHeader("Origin"); strings.HasSuffix(origin, ":5173") {
-			c.Header("Access-Control-Allow-Origin", origin)
-			c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,Idempotency-Key")
-			c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+		if env != "prod" {
+			// Exact match only: HasSuffix(":5173") would also allow evil.com:5173.
+			if devOrigins[c.GetHeader("Origin")] {
+				c.Header("Access-Control-Allow-Origin", c.GetHeader("Origin"))
+				c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,Idempotency-Key,X-CSRF-Token")
+				c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+				c.Header("Vary", "Origin")
+			}
 		}
-		if c.Request.Method == http.MethodOptions {
+		if env != "prod" && c.Request.Method == http.MethodOptions {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
 		}
@@ -116,12 +135,12 @@ type currentUser struct {
 
 func (s *Server) requireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		h := c.GetHeader("Authorization")
-		if !strings.HasPrefix(h, "Bearer ") {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "缺少 Bearer 令牌")
+		token := cookieOrBearer(c)
+		if token == "" {
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "缺少访问令牌")
 			return
 		}
-		claims, err := auth.ParseAccessToken(s.cfg.JWTSecret, strings.TrimPrefix(h, "Bearer "))
+		claims, err := auth.ParseAccessToken(s.cfg.JWTSecret, token)
 		if err != nil {
 			fail(c, http.StatusUnauthorized, codeUnauthorized, "令牌无效或已过期")
 			return
@@ -178,10 +197,14 @@ func (s *Server) auditMutatingActions() gin.HandlerFunc {
 		if c.Writer.Status() >= 400 {
 			status = "error"
 		}
-		// 用 Background：即使客户端断开也要把结果补上
-		_ = s.audit.Result(context.Background(), trace, status, map[string]any{
+		// 用 Background：即使客户端断开也要把结果补上。
+		// 不能再静默吞错：intent 是 fail-closed，result 写失败会留下
+		// 「有意图无结果」的审计断链，必须打点让运维发现。
+		if err := s.audit.Result(context.Background(), trace, status, map[string]any{
 			"http_status": c.Writer.Status(),
-		})
+		}); err != nil {
+			slog.Error("审计结果补写失败", "trace_id", trace, "status", status, "error", err)
+		}
 	}
 }
 

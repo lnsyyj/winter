@@ -73,9 +73,11 @@ func TestValidateType(t *testing.T) {
 		wantErr  bool
 	}{
 		{"cluster.create", false},
-		{"host.precheck", false},
-		{"pool.create", false},
-		{"osd.create", false},
+		// Types without an end-to-end handler must be rejected (review finding 2.3).
+		{"host.precheck", true},
+		{"pool.create", true},
+		{"osd.create", true},
+		{"cluster.import", true},
 		{"", true},
 		{"unknown.task", true},
 		{"pool.create; drop table users", true},
