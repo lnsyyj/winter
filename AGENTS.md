@@ -20,6 +20,7 @@
 10. **改动文档时同步更新 `docs/README.md` 索引**；改动架构时留 ADR。
 11. **每次 commit 之前都要检查并按需修改 `.gitignore`**（§2.5）：`git status` 里出现任何不该入库的文件类型，先补忽略规则再 `git add`，绝不让日志、缓存、备份、密钥、生成物混进仓库。
 12. **Ansible 内容全英文**（§4.4）：`deploy/` 下所有人类可读文本一律英文；变量名、Jinja 表达式、命令、路径、tag、ADR 引用不变。
+13. **代码内日志与错误输出全英文**（§4.1，硬性）：slog/fmt.Errorf/fail/throw/console 等日志、错误、异常提示一律英文并配注释；Markdown 文档与 UI 展示文案可用中文。
 
 ---
 
@@ -220,6 +221,7 @@ git reflog                            # 兜底：找回误操作前的 HEAD
 - 单行 ≤ 120 字符（Markdown 表格与长 URL 除外）。
 - 命名用「能读懂业务含义」的名字，禁止 `tmp1` `data2` `foo` `handler_new`；缩写只保留行业通用词（`fsid` `pg` `osd` `az` `rbac`）。
 - 注释写 **为什么**，不写「这行做了什么」；公开 API / 任务模板 / 表结构必须有注释或文档。
+- **代码中的日志、错误输出、异常提示一律英文**（硬性规则）：`slog.*` 的 message、`fmt.Errorf` 的错误串、`fail(...)` 的 message、`throw new Error` / `ApiFailure` 的 message、`console.*` 的输出全部用英文；关键逻辑必须配注释说明意图。与此相对，**Markdown 文档、UI 展示文案（按钮/标题/表单标签）可用中文**。原因：日志/错误是跨团队的排查信号，英文便于检索、与工具链（VictoriaLogs 等）一致，且避免编码问题；UI 文案属产品内容，面向中文用户保留中文。
 - 错误必须处理或显式向上传递，禁止静默 `catch/ignore`；日志结构化并带 `trace_id` / `task_id` / `cluster_id`。
 - 配置与代码分离：地址、超时、并发、周期、白名单全部可配置，不硬编码。
 - 任何新增「魔法值」先定义常量并说明来源。
