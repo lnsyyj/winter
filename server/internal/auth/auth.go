@@ -17,7 +17,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var ErrInvalidToken = errors.New("令牌无效")
+var ErrInvalidToken = errors.New("invalid token")
 
 type Claims struct {
 	Username string `json:"username"`
@@ -57,7 +57,7 @@ func NewAccessToken(secret string, ttl time.Duration, userID, username, role str
 func ParseAccessToken(secret, token string) (*Claims, error) {
 	parsed, err := jwt.ParseWithClaims(token, &Claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("非预期签名算法: %v", t.Header["alg"])
+			return nil, fmt.Errorf("unexpected signing algorithm: %v", t.Header["alg"])
 		}
 		return []byte(secret), nil
 	}, jwt.WithIssuer("winter"), jwt.WithAudience("winter-platform"))

@@ -37,10 +37,10 @@ func Load() (*Config, error) {
 	}
 
 	if c.DatabaseURL == "" {
-		return nil, fmt.Errorf("DATABASE_URL 未设置")
+		return nil, fmt.Errorf("DATABASE_URL is not set")
 	}
 	if len(c.JWTSecret) < 32 {
-		return nil, fmt.Errorf("JWT_SECRET 至少 32 字符（当前 %d）", len(c.JWTSecret))
+		return nil, fmt.Errorf("JWT_SECRET must be at least 32 characters (got %d)", len(c.JWTSecret))
 	}
 
 	var err error

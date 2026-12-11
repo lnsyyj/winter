@@ -137,12 +137,12 @@ func (s *Server) requireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := cookieOrBearer(c)
 		if token == "" {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "缺少访问令牌")
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "missing access token")
 			return
 		}
 		claims, err := auth.ParseAccessToken(s.cfg.JWTSecret, token)
 		if err != nil {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "令牌无效或已过期")
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "token invalid or expired")
 			return
 		}
 
@@ -152,7 +152,7 @@ func (s *Server) requireAuth() gin.HandlerFunc {
 		err = s.db.Pool.QueryRow(c, `select token_version, disabled from users where id = $1::uuid`, claims.Subject).
 			Scan(&ver, &disabled)
 		if err != nil || disabled || ver != claims.Ver {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "会话已失效，请重新登录")
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "session expired, please sign in again")
 			return
 		}
 
@@ -166,7 +166,7 @@ func (s *Server) requireRole(min string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		u := mustUser(c)
 		if rank[u.Role] < rank[min] {
-			fail(c, http.StatusForbidden, codeForbidden, "权限不足，需要 "+min)
+			fail(c, http.StatusForbidden, codeForbidden, "insufficient permission, requires "+min)
 			return
 		}
 		c.Next()
@@ -187,7 +187,7 @@ func (s *Server) auditMutatingActions() gin.HandlerFunc {
 		trace, err := s.audit.Intent(c, u.ID, u.Username,
 			c.Request.Method+" "+c.FullPath(), c.Param("id"), nil)
 		if err != nil {
-			fail(c, http.StatusServiceUnavailable, codeUnavailable, "审计不可用，操作已拒绝")
+			fail(c, http.StatusServiceUnavailable, codeUnavailable, "audit unavailable, operation rejected")
 			return
 		}
 		c.Set("trace_id", trace)
@@ -203,7 +203,7 @@ func (s *Server) auditMutatingActions() gin.HandlerFunc {
 		if err := s.audit.Result(context.Background(), trace, status, map[string]any{
 			"http_status": c.Writer.Status(),
 		}); err != nil {
-			slog.Error("审计结果补写失败", "trace_id", trace, "status", status, "error", err)
+			slog.Error("failed to backfill audit result", "trace_id", trace, "status", status, "error", err)
 		}
 	}
 }

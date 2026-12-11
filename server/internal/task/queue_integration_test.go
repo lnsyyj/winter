@@ -22,16 +22,16 @@ func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("WINTER_TEST_DSN")
 	if dsn == "" {
-		t.Skip("设置 WINTER_TEST_DSN 才会运行集成测试")
+		t.Skip("set WINTER_TEST_DSN to run integration tests")
 	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Fatalf("连接测试库失败: %v", err)
+		t.Fatalf("connect test database failed: %v", err)
 	}
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
-		t.Fatalf("Ping 测试库失败: %v", err)
+		t.Fatalf("ping test database failed: %v", err)
 	}
 	t.Cleanup(pool.Close)
 	return pool
@@ -45,7 +45,7 @@ func insertPending(t *testing.T, ctx context.Context, pool *pgxpool.Pool, prefix
 		insert into tasks (type, params, status, idempotency_key, next_retry_at)
 		values ('host.precheck', '{}'::jsonb, 'PENDING', $1, now())
 		returning id::text`, key).Scan(&id); err != nil {
-		t.Fatalf("插入测试任务失败: %v", err)
+		t.Fatalf("insert test task failed: %v", err)
 	}
 	return id
 }
@@ -58,7 +58,7 @@ func taskState(t *testing.T, ctx context.Context, pool *pgxpool.Pool, id string)
 	if err := pool.QueryRow(ctx,
 		`select status, attempt_count, next_retry_at from tasks where id = $1::uuid`, id).
 		Scan(&status, &attempts, &nextRetry); err != nil {
-		t.Fatalf("读取任务状态失败: %v", err)
+		t.Fatalf("read task state failed: %v", err)
 	}
 	return status, attempts, nextRetry
 }
@@ -89,7 +89,7 @@ func TestQueueConcurrentClaim(t *testing.T) {
 			defer wg.Done()
 			got, err := q.Claim(ctx, "agent-"+strconv.Itoa(i), 30*time.Second)
 			if err != nil {
-				t.Errorf("并发派单报错: %v", err)
+				t.Errorf("concurrent claim error: %v", err)
 				return
 			}
 			if got == nil {
@@ -99,7 +99,7 @@ func TestQueueConcurrentClaim(t *testing.T) {
 			defer mu.Unlock()
 			if claimed[got.ID] {
 				duplicates++
-				t.Errorf("任务 %s 被派发了两次", got.ID)
+				t.Errorf("task %s was claimed twice", got.ID)
 			}
 			claimed[got.ID] = true
 		}(i)
@@ -107,10 +107,10 @@ func TestQueueConcurrentClaim(t *testing.T) {
 	wg.Wait()
 
 	if duplicates != 0 {
-		t.Fatalf("出现 %d 次重复派发", duplicates)
+		t.Fatalf("%d duplicate claims occurred", duplicates)
 	}
 	if len(claimed) != n {
-		t.Fatalf("派发数量 = %d，期望 %d（每个 goroutine 各拿一条）", len(claimed), n)
+		t.Fatalf("claim count = %d, want %d (one per goroutine)", len(claimed), n)
 	}
 }
 
@@ -128,18 +128,18 @@ func TestQueueLeaseLifecycle(t *testing.T) {
 	id := insertPending(t, ctx, pool, prefix)
 	got, err := q.Claim(ctx, "agent-a", 30*time.Second)
 	if err != nil || got == nil || got.ID != id {
-		t.Fatalf("Claim 未领到预期任务: got=%+v err=%v（期望 %s）", got, err, id)
+		t.Fatalf("Claim did not get expected task: got=%+v err=%v (want %s)", got, err, id)
 	}
 	if status, _, _ := taskState(t, ctx, pool, id); status != "RUNNING" {
-		t.Fatalf("派单后状态 = %s，期望 RUNNING", status)
+		t.Fatalf("status after claim = %s, want RUNNING", status)
 	}
 
 	renewed, err := q.Renew(ctx, id, "agent-a", 30*time.Second)
 	if err != nil || !renewed {
-		t.Fatalf("续租失败: renewed=%v err=%v", renewed, err)
+		t.Fatalf("renew failed: renewed=%v err=%v", renewed, err)
 	}
 	if _, err := q.Renew(ctx, id, "wrong-owner", 30*time.Second); err != nil {
-		t.Fatalf("错误 owner 的续租不应报错: %v", err)
+		t.Fatalf("renew with wrong owner should not error: %v", err)
 	}
 
 	// 模拟 Agent 崩溃：租约过期 → 回收重投
@@ -147,28 +147,28 @@ func TestQueueLeaseLifecycle(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			update tasks set leased_until = now() - interval '1 minute'
 			where id = $1::uuid`, id); err != nil {
-			t.Fatalf("制造过期租约失败: %v", err)
+			t.Fatalf("create expired lease failed: %v", err)
 		}
 		reclaimed, err := q.ReclaimExpired(ctx)
 		if err != nil {
-			t.Fatalf("回收失败: %v", err)
+			t.Fatalf("reclaim failed: %v", err)
 		}
 		if reclaimed == 0 {
-			t.Fatalf("第 %d 轮应回收到任务", attempt)
+			t.Fatalf("round %d should reclaim a task", attempt)
 		}
 		status, attempts, nextRetry := taskState(t, ctx, pool, id)
 		if attempts != attempt {
-			t.Fatalf("第 %d 轮 attempt_count = %d", attempt, attempts)
+			t.Fatalf("round %d attempt_count = %d", attempt, attempts)
 		}
 		wantStatus := "RETRYING"
 		if attempt >= MaxAttempts {
 			wantStatus = "DEAD_LETTER"
 		}
 		if status != wantStatus {
-			t.Fatalf("第 %d 轮状态 = %s，期望 %s", attempt, status, wantStatus)
+			t.Fatalf("round %d status = %s, want %s", attempt, status, wantStatus)
 		}
 		if attempt < MaxAttempts && !nextRetry.After(time.Now()) {
-			t.Fatalf("第 %d 轮 next_retry_at 未落在未来: %s", attempt, nextRetry)
+			t.Fatalf("round %d next_retry_at is not in the future: %s", attempt, nextRetry)
 		}
 		if attempt >= MaxAttempts {
 			break
@@ -177,11 +177,11 @@ func TestQueueLeaseLifecycle(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			update tasks set next_retry_at = now(), status = 'PENDING'
 			where id = $1::uuid`, id); err != nil {
-			t.Fatalf("重置退避失败: %v", err)
+			t.Fatalf("reset backoff failed: %v", err)
 		}
 		claimed, err := q.Claim(ctx, "agent-a", 30*time.Second)
 		if err != nil || claimed == nil || claimed.ID != id {
-			t.Fatalf("重投后未领到任务: got=%+v err=%v", claimed, err)
+			t.Fatalf("task not claimable after retry: got=%+v err=%v", claimed, err)
 		}
 	}
 
@@ -189,50 +189,50 @@ func TestQueueLeaseLifecycle(t *testing.T) {
 	deadID := insertPending(t, ctx, pool, prefix)
 	if _, err := pool.Exec(ctx, `
 		update tasks set status = 'DEAD_LETTER' where id = $1::uuid`, deadID); err != nil {
-		t.Fatalf("构造死信失败: %v", err)
+		t.Fatalf("create dead-letter task failed: %v", err)
 	}
 	if _, err := pool.Exec(ctx, `
 		delete from tasks where status = 'RUNNING' and idempotency_key like $1`, prefix+"%"); err != nil {
-		t.Fatalf("清理 RUNNING 失败: %v", err)
+		t.Fatalf("clear RUNNING failed: %v", err)
 	}
 	afterDead, err := q.Claim(ctx, "agent-a", 30*time.Second)
 	if err != nil {
-		t.Fatalf("死信清理后派单报错: %v", err)
+		t.Fatalf("claim after dead-letter cleanup errored: %v", err)
 	}
 	if afterDead != nil && afterDead.ID == deadID {
-		t.Fatal("DEAD_LETTER 任务不应被重新派发")
+		t.Fatal("DEAD_LETTER task must not be reclaimed")
 	}
 
 	// 正常完成路径与 owner 校验
 	finishID := insertPending(t, ctx, pool, prefix)
 	if _, err := pool.Exec(ctx, `
 		delete from tasks where status = 'RUNNING' and idempotency_key like $1`, prefix+"%"); err != nil {
-		t.Fatalf("清理 RUNNING 失败: %v", err)
+		t.Fatalf("clear RUNNING failed: %v", err)
 	}
 	claimed, err := q.Claim(ctx, "agent-b", 30*time.Second)
 	if err != nil || claimed == nil || claimed.ID != finishID {
-		t.Fatalf("完成路径未领到任务: got=%+v err=%v（期望 %s）", claimed, err, finishID)
+		t.Fatalf("finish path did not claim task: got=%+v err=%v (want %s)", claimed, err, finishID)
 	}
 	ok, err := q.Finish(ctx, finishID, "wrong-owner", "SUCCEEDED", "", "")
 	if err != nil || ok {
-		t.Fatalf("错误 owner 不应能结束任务: ok=%v err=%v", ok, err)
+		t.Fatalf("wrong owner must not finish task: ok=%v err=%v", ok, err)
 	}
 	ok, err = q.Finish(ctx, finishID, "agent-b", "SUCCEEDED", "", "")
 	if err != nil || !ok {
-		t.Fatalf("结束任务失败: ok=%v err=%v", ok, err)
+		t.Fatalf("finish task failed: ok=%v err=%v", ok, err)
 	}
 	if status, _, _ := taskState(t, ctx, pool, finishID); status != "SUCCEEDED" {
-		t.Fatalf("完成后状态 = %s，期望 SUCCEEDED", status)
+		t.Fatalf("status after finish = %s, want SUCCEEDED", status)
 	}
 	if _, err := q.Finish(ctx, finishID, "agent-b", "NOT_A_STATE", "", ""); err == nil {
-		t.Fatal("非法终态必须被拒绝")
+		t.Fatal("invalid terminal status must be rejected")
 	}
 
 	stats, err := q.Stats(ctx)
 	if err != nil {
-		t.Fatalf("统计队列深度失败: %v", err)
+		t.Fatalf("queue stats failed: %v", err)
 	}
 	if stats.DeadLetter < 1 {
-		t.Fatalf("死信统计应至少为 1，实际 %+v", stats)
+		t.Fatalf("dead-letter count should be at least 1, got %+v", stats)
 	}
 }

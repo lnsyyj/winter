@@ -67,7 +67,7 @@ func (s *Server) submitTask(c *gin.Context, spec createTaskReq) (string, string,
 	}
 	if spec.ClusterID != "" {
 		if _, err := uuid.Parse(spec.ClusterID); err != nil {
-			return "", "", false, &validationError{"cluster_id 不是合法 UUID"}
+			return "", "", false, &validationError{"cluster_id is not a valid UUID"}
 		}
 	}
 
@@ -83,7 +83,7 @@ func (s *Server) submitTask(c *gin.Context, spec createTaskReq) (string, string,
 	if spec.Params != nil {
 		b, err := json.Marshal(spec.Params)
 		if err != nil {
-			return "", "", false, fmt.Errorf("序列化任务参数: %w", err)
+			return "", "", false, fmt.Errorf("marshal task params: %w", err)
 		}
 		params = b
 	}
@@ -101,12 +101,12 @@ func (s *Server) submitTask(c *gin.Context, spec createTaskReq) (string, string,
 		err = s.db.Pool.QueryRow(c,
 			`select id::text, status from tasks where idempotency_key = $1`, key).Scan(&id, &status)
 		if err != nil {
-			return "", "", false, fmt.Errorf("查询既有任务: %w", err)
+			return "", "", false, fmt.Errorf("query existing task: %w", err)
 		}
 		return id, status, true, nil
 	}
 	if err != nil {
-		return "", "", false, fmt.Errorf("写入任务: %w", err)
+		return "", "", false, fmt.Errorf("insert task: %w", err)
 	}
 	return id, status, false, nil
 }
@@ -117,15 +117,15 @@ func taskSubmitError(c *gin.Context, err error) {
 		fail(c, http.StatusBadRequest, codeBadRequest, ve.message)
 		return
 	}
-	slog.Error("提交任务失败", "error", err)
-	fail(c, http.StatusInternalServerError, codeInternal, "提交任务失败")
+	slog.Error("failed to submit task", "error", err)
+	fail(c, http.StatusInternalServerError, codeInternal, "failed to submit task")
 }
 
 // POST /v1/tasks —— 参数化任务提交，变更类接口一律 202 + task_id。
 func (s *Server) createTask(c *gin.Context) {
 	var req createTaskReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "type 必填，params 必须是 JSON 对象")
+		fail(c, http.StatusBadRequest, codeBadRequest, "type is required and params must be a JSON object")
 		return
 	}
 	id, status, replayed, err := s.submitTask(c, req)
@@ -145,12 +145,12 @@ func (s *Server) listTasks(c *gin.Context) {
 	status := c.Query("status")
 	clusterID := c.Query("cluster_id")
 	if status != "" && !task.IsValidStatus(status) {
-		fail(c, http.StatusBadRequest, codeBadRequest, "status 不是合法任务状态")
+		fail(c, http.StatusBadRequest, codeBadRequest, "status is not a valid task status")
 		return
 	}
 	if clusterID != "" {
 		if _, err := uuid.Parse(clusterID); err != nil {
-			fail(c, http.StatusBadRequest, codeBadRequest, "cluster_id 不是合法 UUID")
+			fail(c, http.StatusBadRequest, codeBadRequest, "cluster_id is not a valid UUID")
 			return
 		}
 	}
@@ -167,8 +167,8 @@ func (s *Server) listTasks(c *gin.Context) {
 	var total int
 	if err := s.db.Pool.QueryRow(c,
 		`select count(*) from tasks `+where, args...).Scan(&total); err != nil {
-		slog.Error("统计任务失败", "error", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
+		slog.Error("failed to count tasks", "error", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query tasks")
 		return
 	}
 
@@ -182,8 +182,8 @@ func (s *Server) listTasks(c *gin.Context) {
 		 limit `+limitArg+` offset `+offsetArg,
 		append(args, p.Size, p.Offset)...)
 	if err != nil {
-		slog.Error("查询任务失败", "error", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
+		slog.Error("failed to query tasks", "error", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query tasks")
 		return
 	}
 	defer rows.Close()
@@ -194,8 +194,8 @@ func (s *Server) listTasks(c *gin.Context) {
 		var started, finished pgtype.Timestamptz
 		if err := rows.Scan(&it.ID, &it.Type, &it.ClusterID, &it.Status,
 			&it.AttemptCount, &it.ErrorCode, &it.CreatedAt, &started, &finished); err != nil {
-			slog.Error("读取任务行失败", "error", err)
-			fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
+			slog.Error("failed to scan task row", "error", err)
+			fail(c, http.StatusInternalServerError, codeInternal, "failed to query tasks")
 			return
 		}
 		it.StartedAt = timestamptzPtr(started)
@@ -203,8 +203,8 @@ func (s *Server) listTasks(c *gin.Context) {
 		items = append(items, it)
 	}
 	if err := rows.Err(); err != nil {
-		slog.Error("遍历任务行失败", "error", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
+		slog.Error("failed to iterate task rows", "error", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query tasks")
 		return
 	}
 	c.JSON(http.StatusOK, pageResult(items, total, p))
@@ -214,7 +214,7 @@ func (s *Server) listTasks(c *gin.Context) {
 func (s *Server) getTask(c *gin.Context) {
 	id := c.Param("id")
 	if _, err := uuid.Parse(id); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "task id 不是合法 UUID")
+		fail(c, http.StatusBadRequest, codeBadRequest, "task id is not a valid UUID")
 		return
 	}
 
@@ -230,12 +230,12 @@ func (s *Server) getTask(c *gin.Context) {
 		&it.ErrorCode, &it.ErrorMessage, &it.LeaseOwner,
 		&it.CreatedAt, &started, &finished, &it.NextRetryAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		fail(c, http.StatusNotFound, codeNotFound, "任务不存在")
+		fail(c, http.StatusNotFound, codeNotFound, "task not found")
 		return
 	}
 	if err != nil {
-		slog.Error("查询任务详情失败", "error", err, "task_id", id)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询任务失败")
+		slog.Error("failed to query task detail", "error", err, "task_id", id)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query tasks")
 		return
 	}
 	it.Params = json.RawMessage(params)

@@ -17,7 +17,7 @@ type loginReq struct {
 func (s *Server) login(c *gin.Context) {
 	var req loginReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "用户名与口令必填")
+		fail(c, http.StatusBadRequest, codeBadRequest, "username and password are required")
 		return
 	}
 
@@ -31,26 +31,26 @@ func (s *Server) login(c *gin.Context) {
 		req.Username).Scan(&id, &hash, &role, &ver, &disabled)
 	if err != nil || disabled || !auth.CheckPassword(hash, req.Password) {
 		// 不区分「用户不存在」与「口令错」，避免枚举
-		fail(c, http.StatusUnauthorized, codeUnauthorized, "用户名或口令不正确")
+		fail(c, http.StatusUnauthorized, codeUnauthorized, "invalid username or password")
 		return
 	}
 
 	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, id, req.Username, role, ver)
 	if err != nil {
-		fail(c, http.StatusInternalServerError, codeInternal, "签发令牌失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to sign access token")
 		return
 	}
 
 	plain, digest, err := auth.NewRefreshToken()
 	if err != nil {
-		fail(c, http.StatusInternalServerError, codeInternal, "生成刷新令牌失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to generate refresh token")
 		return
 	}
 	expires := time.Now().Add(s.cfg.RefreshTTL)
 	if _, err := s.db.Pool.Exec(c,
 		`insert into refresh_tokens (user_id, token_hash, expires_at) values ($1::uuid, $2, $3)`,
 		id, digest, expires); err != nil {
-		fail(c, http.StatusInternalServerError, codeInternal, "保存刷新令牌失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to store refresh token")
 		return
 	}
 
@@ -69,7 +69,7 @@ func (s *Server) login(c *gin.Context) {
 func (s *Server) refresh(c *gin.Context) {
 	refreshToken := refreshTokenFrom(c)
 	if refreshToken == "" {
-		fail(c, http.StatusUnauthorized, codeUnauthorized, "刷新令牌缺失")
+		fail(c, http.StatusUnauthorized, codeUnauthorized, "missing refresh token")
 		return
 	}
 	digest := auth.HashRefreshToken(refreshToken)
@@ -85,13 +85,13 @@ func (s *Server) refresh(c *gin.Context) {
 		where rt.token_hash = $1 and rt.revoked_at is null and rt.expires_at > now() and u.disabled = false`,
 		digest).Scan(&id, &username, &role, &ver)
 	if err != nil {
-		fail(c, http.StatusUnauthorized, codeUnauthorized, "刷新令牌无效或已过期")
+		fail(c, http.StatusUnauthorized, codeUnauthorized, "refresh token invalid or expired")
 		return
 	}
 
 	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, id, username, role, ver)
 	if err != nil {
-		fail(c, http.StatusInternalServerError, codeInternal, "签发令牌失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to sign access token")
 		return
 	}
 	// Refresh rotates only the access token; keep the existing refresh cookie.
@@ -115,7 +115,7 @@ func (s *Server) logout(c *gin.Context) {
 	if _, err := s.db.Pool.Exec(c,
 		`update refresh_tokens set revoked_at = now() where token_hash = $1 and revoked_at is null`,
 		auth.HashRefreshToken(refreshToken)); err != nil {
-		fail(c, http.StatusInternalServerError, codeInternal, "注销失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "logout failed")
 		return
 	}
 	s.clearAuthCookies(c)

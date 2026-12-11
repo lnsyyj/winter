@@ -65,7 +65,7 @@ type ClaimedTask struct {
 // 队列空返回 (nil, nil)，不是错误；调用方据此退避轮询。
 func (q *Queue) Claim(ctx context.Context, owner string, lease time.Duration) (*ClaimedTask, error) {
 	if owner == "" {
-		return nil, fmt.Errorf("派单 owner 不能为空（必须是 Agent 的 node_id）")
+		return nil, fmt.Errorf("claim owner must not be empty (Agent node_id required)")
 	}
 	if lease <= 0 {
 		lease = DefaultLease
@@ -73,7 +73,7 @@ func (q *Queue) Claim(ctx context.Context, owner string, lease time.Duration) (*
 
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("开启派单事务: %w", err)
+		return nil, fmt.Errorf("start claim transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -104,10 +104,10 @@ func (q *Queue) Claim(ctx context.Context, owner string, lease time.Duration) (*
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("领取任务: %w", err)
+		return nil, fmt.Errorf("claim task: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("提交派单: %w", err)
+		return nil, fmt.Errorf("commit claim: %w", err)
 	}
 	return &t, nil
 }
@@ -120,7 +120,7 @@ func (q *Queue) Claim(ctx context.Context, owner string, lease time.Duration) (*
 func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 	tx, err := q.pool.Begin(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("开启回收事务: %w", err)
+		return 0, fmt.Errorf("start reclaim transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -131,7 +131,7 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 		 order by leased_until
 		   for update skip locked`)
 	if err != nil {
-		return 0, fmt.Errorf("扫描过期租约: %w", err)
+		return 0, fmt.Errorf("scan expired leases: %w", err)
 	}
 	type expired struct {
 		id      string
@@ -142,13 +142,13 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 		var e expired
 		if err := rows.Scan(&e.id, &e.attempt); err != nil {
 			rows.Close()
-			return 0, fmt.Errorf("读取过期任务: %w", err)
+			return 0, fmt.Errorf("scan expired task row: %w", err)
 		}
 		candidates = append(candidates, e)
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
-		return 0, fmt.Errorf("遍历过期任务: %w", err)
+		return 0, fmt.Errorf("iterate expired tasks: %w", err)
 	}
 	rows.Close()
 
@@ -171,13 +171,13 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 			 where id = $1::uuid and status = 'RUNNING'`,
 			e.id, nextAttempt, status, BackoffDelay(nextAttempt).Seconds())
 		if err != nil {
-			return 0, fmt.Errorf("回收任务 %s: %w", e.id, err)
+			return 0, fmt.Errorf("reclaim task %s: %w", e.id, err)
 		}
 		reclaimed++
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("提交回收: %w", err)
+		return 0, fmt.Errorf("commit reclaim: %w", err)
 	}
 	return reclaimed, nil
 }
@@ -194,7 +194,7 @@ func (q *Queue) Renew(ctx context.Context, taskID, owner string, lease time.Dura
 		 where id = $1::uuid and lease_owner = $2 and status = 'RUNNING'`,
 		taskID, owner, lease.Seconds())
 	if err != nil {
-		return false, fmt.Errorf("续租任务 %s: %w", taskID, err)
+		return false, fmt.Errorf("renew task %s: %w", taskID, err)
 	}
 	return tag.RowsAffected() == 1, nil
 }
@@ -204,7 +204,7 @@ func (q *Queue) Finish(ctx context.Context, taskID, owner, status, errCode, errM
 	switch status {
 	case "SUCCEEDED", "FAILED", "CANCELED", "DEAD_LETTER":
 	default:
-		return false, fmt.Errorf("非法终态 %q", status)
+		return false, fmt.Errorf("invalid terminal status %q", status)
 	}
 	tag, err := q.pool.Exec(ctx, `
 		update tasks
@@ -217,7 +217,7 @@ func (q *Queue) Finish(ctx context.Context, taskID, owner, status, errCode, errM
 		 where id = $1::uuid and lease_owner = $2 and status = 'RUNNING'`,
 		taskID, owner, status, errCode, errMessage)
 	if err != nil {
-		return false, fmt.Errorf("结束任务 %s: %w", taskID, err)
+		return false, fmt.Errorf("finish task %s: %w", taskID, err)
 	}
 	return tag.RowsAffected() == 1, nil
 }
@@ -243,7 +243,7 @@ func (q *Queue) Stats(ctx context.Context) (QueueStats, error) {
 			coalesce(sum(case when status = 'DEAD_LETTER' then 1 else 0 end), 0)
 		  from tasks`).Scan(&s.Pending, &s.OldestSecs, &s.Running, &s.DeadLetter)
 	if err != nil {
-		return s, fmt.Errorf("统计队列深度: %w", err)
+		return s, fmt.Errorf("query queue stats: %w", err)
 	}
 	return s, nil
 }

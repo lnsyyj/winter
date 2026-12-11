@@ -21,6 +21,9 @@ const (
 	csrfHeader    = "X-CSRF-Token"
 )
 
+// setAuthCookies issues the session as HttpOnly cookies (ADR-34). In prod the
+// __Host- prefix forces Secure + path=/ + no Domain, so subdomains cannot
+// plant a session cookie. CSRF token stays readable for double-submit.
 func (s *Server) setAuthCookies(c *gin.Context, access, refresh string) {
 	secure := s.cfg.Env == "prod"
 	prefix := ""
@@ -45,6 +48,8 @@ func (s *Server) setAuthCookies(c *gin.Context, access, refresh string) {
 	c.SetCookie(prefix+csrfCookie, csrf, int(s.cfg.RefreshTTL.Seconds()), "/", "", secure, false)
 }
 
+// clearAuthCookies expires all session cookies on logout. The CSRF cookie is
+// non-HttpOnly but must still be cleared to avoid stale double-submit values.
 func (s *Server) clearAuthCookies(c *gin.Context) {
 	secure := s.cfg.Env == "prod"
 	prefix := ""
@@ -56,6 +61,8 @@ func (s *Server) clearAuthCookies(c *gin.Context) {
 	}
 }
 
+// newCSRFToken returns a 256-bit random value for double-submit CSRF. The
+// time-based fallback only matters if the OS entropy source is unavailable.
 func newCSRFToken() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -66,6 +73,8 @@ func newCSRFToken() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+// cookieValue reads a cookie by name and returns "" when absent. Both plain
+// and __Host- names are looked up by callers to support dev and prod.
 func cookieValue(c *gin.Context, name string) string {
 	v, err := c.Cookie(name)
 	if err != nil {
@@ -90,6 +99,9 @@ func cookieOrBearer(c *gin.Context) string {
 	return cookieValue(c, accessCookie)
 }
 
+// refreshTokenFrom accepts the HttpOnly cookie first (browser) and falls back
+// to the JSON body for non-browser clients. Body binding is intentionally
+// optional here so cookie-only requests need no payload.
 func refreshTokenFrom(c *gin.Context) string {
 	prefix := ""
 	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
@@ -133,7 +145,7 @@ func requireCSRF() gin.HandlerFunc {
 			want = cookieValue(ctx, csrfCookie)
 		}
 		if want == "" || ctx.GetHeader(csrfHeader) != want {
-			fail(ctx, http.StatusForbidden, codeForbidden, "CSRF 校验失败")
+			fail(ctx, http.StatusForbidden, codeForbidden, "CSRF validation failed")
 			return
 		}
 		ctx.Next()

@@ -28,12 +28,12 @@ type DB struct {
 func Open(ctx context.Context, businessURL, auditURL string) (*DB, error) {
 	bp, err := openPool(ctx, businessURL)
 	if err != nil {
-		return nil, fmt.Errorf("连接业务库: %w", err)
+		return nil, fmt.Errorf("connect business database: %w", err)
 	}
 	ap, err := openPool(ctx, auditURL)
 	if err != nil {
 		bp.Close()
-		return nil, fmt.Errorf("连接审计库: %w", err)
+		return nil, fmt.Errorf("connect audit database: %w", err)
 	}
 	return &DB{Pool: bp, Audit: ap}, nil
 }
@@ -74,10 +74,10 @@ func (d *DB) Close() {
 // Migrate 按文件名顺序执行嵌入的 SQL（幂等：全部 create ... if not exists）
 func (d *DB) Migrate(ctx context.Context) error {
 	if err := runMigrations(ctx, d.Pool, businessMigrations, "migrations"); err != nil {
-		return fmt.Errorf("业务库迁移: %w", err)
+		return fmt.Errorf("migrate business database: %w", err)
 	}
 	if err := runMigrations(ctx, d.Audit, auditMigrations, "migrations/audit"); err != nil {
-		return fmt.Errorf("审计库迁移: %w", err)
+		return fmt.Errorf("migrate audit database: %w", err)
 	}
 	return nil
 }
@@ -112,10 +112,10 @@ func (d *DB) Healthy(ctx context.Context) error {
 	c, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	if err := d.Pool.Ping(c); err != nil {
-		return fmt.Errorf("业务库: %w", err)
+		return fmt.Errorf("business database: %w", err)
 	}
 	if err := d.Audit.Ping(c); err != nil {
-		return fmt.Errorf("审计库: %w", err)
+		return fmt.Errorf("audit database: %w", err)
 	}
 	return nil
 }

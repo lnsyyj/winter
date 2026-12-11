@@ -33,7 +33,7 @@ func main() {
 	}
 	defer func() { _ = logger.Sync() }()
 	if err := run(); err != nil {
-		slog.Error("服务异常退出", "error", err)
+		slog.Error("server exited with error", "error", err)
 		os.Exit(1)
 	}
 }
@@ -41,7 +41,7 @@ func main() {
 func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		return fmt.Errorf("加载配置: %w", err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -49,19 +49,19 @@ func run() error {
 
 	database, err := db.Open(ctx, cfg.DatabaseURL, cfg.AuditDBURL)
 	if err != nil {
-		return fmt.Errorf("连接数据库: %w", err)
+		return fmt.Errorf("connect database: %w", err)
 	}
 	defer database.Close()
 
 	if err := database.Migrate(ctx); err != nil {
-		return fmt.Errorf("执行迁移: %w", err)
+		return fmt.Errorf("run migrations: %w", err)
 	}
 
 	// break-glass 本地管理员（ADR-34）：只在首次启动时创建，不覆盖已有口令。
 	if cfg.AdminPassword == "" {
-		slog.Warn("ADMIN_PASSWORD 未设置，跳过本地管理员初始化")
+		slog.Warn("ADMIN_PASSWORD not set, skipping local admin init")
 	} else if err := database.EnsureAdmin(ctx, cfg.AdminUser, cfg.AdminPassword); err != nil {
-		return fmt.Errorf("初始化本地管理员: %w", err)
+		return fmt.Errorf("init local admin: %w", err)
 	}
 
 	srv := &http.Server{
@@ -76,7 +76,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("Server 启动", "addr", cfg.ListenAddr, "env", cfg.Env)
+		slog.Info("server starting", "addr", cfg.ListenAddr, "env", cfg.Env)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
@@ -84,16 +84,16 @@ func run() error {
 
 	select {
 	case err := <-errCh:
-		return fmt.Errorf("监听失败: %w", err)
+		return fmt.Errorf("listen failed: %w", err)
 	case <-ctx.Done():
-		slog.Info("收到退出信号，开始优雅关闭")
+		slog.Info("shutdown signal received, graceful shutdown started")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("优雅关闭: %w", err)
+		return fmt.Errorf("graceful shutdown: %w", err)
 	}
-	slog.Info("Server 已停止")
+	slog.Info("server stopped")
 	return nil
 }

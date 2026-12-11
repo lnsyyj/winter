@@ -47,8 +47,8 @@ func (s *Server) listClusters(c *gin.Context) {
 	var total int
 	if err := s.db.Pool.QueryRow(c,
 		`select count(*) from clusters `+where, args...).Scan(&total); err != nil {
-		slogError("统计集群失败", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
+		slogError("failed to count clusters", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query clusters")
 		return
 	}
 
@@ -63,8 +63,8 @@ func (s *Server) listClusters(c *gin.Context) {
 		 limit `+limitArg+` offset `+offsetArg,
 		append(args, p.Size, p.Offset)...)
 	if err != nil {
-		slogError("查询集群失败", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
+		slogError("failed to query clusters", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query clusters")
 		return
 	}
 	defer rows.Close()
@@ -75,16 +75,16 @@ func (s *Server) listClusters(c *gin.Context) {
 		var lastSync pgtype.Timestamptz
 		if err := rows.Scan(&it.ID, &it.Name, &it.FSID, &it.AZID, &it.Capability,
 			&it.CephVersion, &it.Health, &it.DriftState, &it.CreatedAt, &lastSync); err != nil {
-			slogError("读取集群行失败", err)
-			fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
+			slogError("failed to scan cluster row", err)
+			fail(c, http.StatusInternalServerError, codeInternal, "failed to query clusters")
 			return
 		}
 		it.LastSyncAt = timestamptzPtr(lastSync)
 		items = append(items, it)
 	}
 	if err := rows.Err(); err != nil {
-		slogError("遍历集群行失败", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "查询集群失败")
+		slogError("failed to iterate cluster rows", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to query clusters")
 		return
 	}
 	c.JSON(http.StatusOK, pageResult(items, total, p))
@@ -95,29 +95,29 @@ func (s *Server) listClusters(c *gin.Context) {
 func (s *Server) createCluster(c *gin.Context) {
 	var req createClusterReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "name 必填")
+		fail(c, http.StatusBadRequest, codeBadRequest, "name is required")
 		return
 	}
 	if len(req.Name) > 128 {
-		fail(c, http.StatusBadRequest, codeBadRequest, "name 不能超过 128 字符")
+		fail(c, http.StatusBadRequest, codeBadRequest, "name exceeds 128 characters")
 		return
 	}
 	if req.Capability == "" {
 		req.Capability = "managed"
 	}
 	if req.Capability != "managed" && req.Capability != "limited" {
-		fail(c, http.StatusBadRequest, codeBadRequest, "capability 只能是 managed 或 limited")
+		fail(c, http.StatusBadRequest, codeBadRequest, "capability must be managed or limited")
 		return
 	}
 	if req.AZID != "" {
 		if _, err := uuid.Parse(req.AZID); err != nil {
-			fail(c, http.StatusBadRequest, codeBadRequest, "az_id 不是合法 UUID")
+			fail(c, http.StatusBadRequest, codeBadRequest, "az_id is not a valid UUID")
 			return
 		}
 	}
 	if req.FSID != "" {
 		if _, err := uuid.Parse(req.FSID); err != nil {
-			fail(c, http.StatusBadRequest, codeBadRequest, "fsid 不是合法 UUID")
+			fail(c, http.StatusBadRequest, codeBadRequest, "fsid is not a valid UUID")
 			return
 		}
 	}

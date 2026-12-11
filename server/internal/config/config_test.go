@@ -20,35 +20,35 @@ func TestLoad(t *testing.T) {
 		check   func(*testing.T, *Config)
 	}{
 		{
-			name:    "缺少 DATABASE_URL 拒绝启动",
+			name:    "missing DATABASE_URL must fail startup",
 			env:     map[string]string{"JWT_SECRET": secret},
 			wantErr: true,
 		},
 		{
-			name:    "JWT_SECRET 少于 32 字符拒绝启动",
+			name:    "short JWT_SECRET must fail startup",
 			env:     map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": "short"},
 			wantErr: true,
 		},
 		{
-			name: "最小配置走默认值",
+			name: "minimal config uses defaults",
 			env:  map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret},
 			check: func(t *testing.T, c *Config) {
 				if c.ListenAddr != "127.0.0.1:8081" {
-					t.Fatalf("默认监听地址 = %q", c.ListenAddr)
+					t.Fatalf("default listen address = %q", c.ListenAddr)
 				}
 				if c.AccessTTL != 15*time.Minute || c.RefreshTTL != 7*24*time.Hour {
-					t.Fatalf("默认 TTL 不正确: %s / %s", c.AccessTTL, c.RefreshTTL)
+					t.Fatalf("default TTLs incorrect: %s / %s", c.AccessTTL, c.RefreshTTL)
 				}
 				if c.AuditDBURL != c.DatabaseURL {
-					t.Fatal("未指定审计库时应复用业务库连接")
+					t.Fatal("audit DB should reuse business DB when unset")
 				}
 				if c.Env != "dev" || c.AdminUser != "admin" {
-					t.Fatalf("默认环境/管理员不正确: %s / %s", c.Env, c.AdminUser)
+					t.Fatalf("default env/admin incorrect: %s / %s", c.Env, c.AdminUser)
 				}
 			},
 		},
 		{
-			name: "全部覆盖",
+			name: "all overridden",
 			env: map[string]string{
 				"DATABASE_URL":       "postgres://biz",
 				"AUDIT_DATABASE_URL": "postgres://audit",
@@ -64,15 +64,15 @@ func TestLoad(t *testing.T) {
 				if c.AuditDBURL != "postgres://audit" || c.Env != "prod" ||
 					c.AdminUser != "root" || c.AdminPassword != "pw" ||
 					c.ListenAddr != "0.0.0.0:9000" {
-					t.Fatalf("覆盖未生效: %+v", c)
+					t.Fatalf("override did not take effect: %+v", c)
 				}
 				if c.AccessTTL != 30*time.Second || c.RefreshTTL != 48*time.Hour {
-					t.Fatalf("TTL 解析不正确: %s / %s", c.AccessTTL, c.RefreshTTL)
+					t.Fatalf("TTL parsing incorrect: %s / %s", c.AccessTTL, c.RefreshTTL)
 				}
 			},
 		},
 		{
-			name: "非法 TTL 拒绝启动",
+			name: "invalid TTL must fail startup",
 			env: map[string]string{
 				"DATABASE_URL": "postgres://x", "JWT_SECRET": secret, "ACCESS_TTL": "not-a-duration",
 			},
@@ -91,12 +91,12 @@ func TestLoad(t *testing.T) {
 			cfg, err := Load()
 			if tc.wantErr {
 				if err == nil {
-					t.Fatal("期望报错但成功了")
+					t.Fatal("expected error but succeeded")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("加载配置失败: %v", err)
+				t.Fatalf("load config failed: %v", err)
 			}
 			if tc.check != nil {
 				tc.check(t, cfg)
@@ -113,10 +113,10 @@ func TestDurationEnv(t *testing.T) {
 		want    time.Duration
 		wantErr bool
 	}{
-		{"空值取默认", "", time.Minute, time.Minute, false},
-		{"纯秒数", "45", time.Minute, 45 * time.Second, false},
+		{"empty uses default", "", time.Minute, time.Minute, false},
+		{"plain seconds", "45", time.Minute, 45 * time.Second, false},
 		{"Go duration", "2m30s", time.Minute, 150 * time.Second, false},
-		{"非法值", "abc", time.Minute, 0, true},
+		{"invalid value", "abc", time.Minute, 0, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -124,15 +124,15 @@ func TestDurationEnv(t *testing.T) {
 			got, err := durationEnv("TEST_TTL", tc.def)
 			if tc.wantErr {
 				if err == nil {
-					t.Fatal("期望报错但成功了")
+					t.Fatal("expected error but succeeded")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("解析失败: %v", err)
+				t.Fatalf("parse failed: %v", err)
 			}
 			if got != tc.want {
-				t.Fatalf("= %s，期望 %s", got, tc.want)
+				t.Fatalf("= %s, want %s", got, tc.want)
 			}
 		})
 	}

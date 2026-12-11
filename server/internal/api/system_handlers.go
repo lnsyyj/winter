@@ -15,8 +15,8 @@ func slogError(message string, err error) {
 func (s *Server) queueStats(c *gin.Context) {
 	stats, err := s.queue.Stats(c)
 	if err != nil {
-		slog.Error("统计队列深度失败", "error", err)
-		fail(c, http.StatusInternalServerError, codeInternal, "统计队列深度失败")
+		slog.Error("failed to read queue stats", "error", err)
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to read queue stats")
 		return
 	}
 	c.JSON(http.StatusOK, stats)

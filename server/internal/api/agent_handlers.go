@@ -10,8 +10,10 @@ import (
 	"github.com/lnsyyj/winter/server/internal/task"
 )
 
+// slogClaimError records queue-operation failures with structured context.
+// Kept separate so all agent endpoints log errors consistently.
 func slogClaimError(err error) {
-	slog.Error("agent 任务操作失败", "error", err)
+	slog.Error("agent task operation failed", "error", err)
 }
 
 // Agent pull-mode endpoints (ADR-03/19/36). Agents authenticate with a
@@ -22,7 +24,7 @@ func (s *Server) requireAgent() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		h := c.GetHeader("Authorization")
 		if len(h) <= 7 || h[:7] != "Agent " {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "缺少 Agent 令牌")
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "missing Agent token")
 			return
 		}
 		plain := h[7:]
@@ -34,7 +36,7 @@ func (s *Server) requireAgent() gin.HandlerFunc {
 			`select agent_id, revoked_at, expires_at from agent_tokens where token_hash = $1`,
 			digest).Scan(&agentID, &revokedAt, &expiresAt)
 		if err != nil || revokedAt != nil || !expiresAt.After(time.Now()) {
-			fail(c, http.StatusUnauthorized, codeUnauthorized, "Agent 令牌无效或已过期")
+			fail(c, http.StatusUnauthorized, codeUnauthorized, "Agent token invalid or expired")
 			return
 		}
 		c.Set("agent_id", agentID)
@@ -48,7 +50,7 @@ func (s *Server) agentClaim(c *gin.Context) {
 	claimed, err := s.queue.Claim(c, agentID, task.DefaultLease)
 	if err != nil {
 		slogClaimError(err)
-		fail(c, http.StatusInternalServerError, codeInternal, "派单失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to claim task")
 		return
 	}
 	if claimed == nil {
@@ -78,11 +80,11 @@ func (s *Server) agentRenew(c *gin.Context) {
 	ok, err := s.queue.Renew(c, c.Param("id"), agentID, task.DefaultLease)
 	if err != nil {
 		slogClaimError(err)
-		fail(c, http.StatusInternalServerError, codeInternal, "续租失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to renew lease")
 		return
 	}
 	if !ok {
-		fail(c, http.StatusConflict, "LEASE_LOST", "租约已失效或不属于该 Agent")
+		fail(c, http.StatusConflict, "LEASE_LOST", "lease lost or not owned by this Agent")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "renewed"})
@@ -93,21 +95,21 @@ func (s *Server) agentFinish(c *gin.Context) {
 	agentID := c.GetString("agent_id")
 	var req agentFinishReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, codeBadRequest, "task_id 与 status 必填")
+		fail(c, http.StatusBadRequest, codeBadRequest, "task_id and status are required")
 		return
 	}
 	if req.TaskID != c.Param("id") {
-		fail(c, http.StatusBadRequest, codeBadRequest, "task_id 与路径不一致")
+		fail(c, http.StatusBadRequest, codeBadRequest, "task_id does not match URL path")
 		return
 	}
 	ok, err := s.queue.Finish(c, req.TaskID, agentID, req.Status, req.ErrorCode, req.ErrorReason)
 	if err != nil {
 		slogClaimError(err)
-		fail(c, http.StatusInternalServerError, codeInternal, "回报失败")
+		fail(c, http.StatusInternalServerError, codeInternal, "failed to report task result")
 		return
 	}
 	if !ok {
-		fail(c, http.StatusConflict, "LEASE_LOST", "租约已失效或不属于该 Agent")
+		fail(c, http.StatusConflict, "LEASE_LOST", "lease lost or not owned by this Agent")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "finished"})

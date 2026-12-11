@@ -56,7 +56,7 @@ func (r *Recorder) Result(ctx context.Context, traceID, status string, detail an
 	// deterministic tiebreaker so the hash chain has one unambiguous tail.
 	err = tx.QueryRow(ctx, `select hash from audit_results order by created_at desc, trace_id desc limit 1`).Scan(&prev)
 	if err != nil {
-		prev = "" // 首条
+		prev = "" // empty hash for the first entry
 	}
 
 	sum := sha256.Sum256([]byte(prev + "|" + traceID + "|" + status + "|" + string(dj)))
@@ -91,7 +91,7 @@ func (r *Recorder) VerifyChain(ctx context.Context) (int, error) {
 		}
 		sum := sha256.Sum256([]byte(prev + "|" + traceID + "|" + status + "|" + detail))
 		if hex.EncodeToString(sum[:]) != storedHash {
-			return n, fmt.Errorf("链在 %s 处断裂", traceID)
+			return n, fmt.Errorf("chain broken at %s", traceID)
 		}
 		prev = storedHash
 		n++

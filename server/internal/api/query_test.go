@@ -48,10 +48,10 @@ func TestBuildFilter(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			gotSQL, gotArg := buildFilter(tc.filters)
 			if gotSQL != tc.wantSQL {
-				t.Fatalf("SQL = %q，期望 %q", gotSQL, tc.wantSQL)
+				t.Fatalf("SQL = %q, want %q", gotSQL, tc.wantSQL)
 			}
 			if !reflect.DeepEqual(gotArg, tc.wantArg) {
-				t.Fatalf("args = %#v，期望 %#v", gotArg, tc.wantArg)
+				t.Fatalf("args = %#v, want %#v", gotArg, tc.wantArg)
 			}
 		})
 	}

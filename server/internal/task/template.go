@@ -26,7 +26,7 @@ func IsValidStatus(s string) bool {
 // ValidateType rejects types outside the implemented whitelist.
 func ValidateType(taskType string) error {
 	if !AllowedTypes[taskType] {
-		return fmt.Errorf("未知任务类型 %q：该类型尚无端到端实现，必须是白名单内的模板", taskType)
+		return fmt.Errorf("unknown task type %q: no end-to-end implementation; must be a whitelisted template", taskType)
 	}
 	return nil
 }
