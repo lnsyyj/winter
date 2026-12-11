@@ -19,7 +19,7 @@ export default function Login() {
       await signIn(username, password)
       navigate('/fleet', { replace: true })
     } catch (err) {
-      setError(err instanceof ApiFailure ? err.message : '登录失败，请重试')
+      setError(err instanceof ApiFailure ? err.message : 'Sign-in failed, please retry')
     } finally {
       setBusy(false)
     }

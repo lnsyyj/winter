@@ -21,12 +21,12 @@ export default function NewCluster() {
   const validateStep = (): boolean => {
     setError('')
     if (step === 0) {
-      if (!name.trim()) { setError('集群名称必填'); return false }
-      if (name.length > 128) { setError('集群名称不能超过 128 字符'); return false }
+      if (!name.trim()) { setError('Cluster name is required'); return false }
+      if (name.length > 128) { setError('Cluster name exceeds 128 characters'); return false }
     }
     if (step === 1) {
-      if (fsid.trim() && !UUID_RE.test(fsid.trim())) { setError('FSID 必须是合法 UUID'); return false }
-      if (azId.trim() && !UUID_RE.test(azId.trim())) { setError('AZ ID 必须是合法 UUID'); return false }
+      if (fsid.trim() && !UUID_RE.test(fsid.trim())) { setError('FSID must be a valid UUID'); return false }
+      if (azId.trim() && !UUID_RE.test(azId.trim())) { setError('AZ ID must be a valid UUID'); return false }
     }
     return true
   }
@@ -51,7 +51,7 @@ export default function NewCluster() {
       // Writes are async work orders; take the user to the task to watch progress.
       navigate(`/tasks/${result.task_id}`, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiFailure ? err.message : '提交失败，请重试')
+      setError(err instanceof ApiFailure ? err.message : 'Submit failed, please retry')
     } finally {
       setBusy(false)
     }

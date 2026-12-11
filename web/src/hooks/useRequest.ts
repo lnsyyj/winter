@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react'
 import { ApiFailure } from '../api/client'
 
-export function errorMessage(err: unknown, fallback = '未知错误'): string {
+export function errorMessage(err: unknown, fallback = 'Unknown error'): string {
   if (err instanceof ApiFailure) return err.message
   if (err instanceof Error) return err.message
   return fallback

@@ -17,6 +17,8 @@ export class ApiFailure extends Error {
 
 let refreshing: Promise<boolean> | null = null
 
+// Refresh uses the HttpOnly cookie, so JS never sees a refresh token. The
+// singleton promise prevents concurrent 401s from firing parallel refreshes.
 async function refreshSession(): Promise<boolean> {
   // HttpOnly refresh cookie is sent automatically; no token exists in JS.
   const res = await fetch(`${BASE}/auth/refresh`, {
@@ -27,6 +29,8 @@ async function refreshSession(): Promise<boolean> {
   return res.ok
 }
 
+// Double-submit CSRF: the readable cookie value is echoed in a header on
+// writes. An attacker on another origin cannot read the cookie to forge it.
 function csrfToken(): string {
   const prefix = location.protocol === 'https:' ? '__Host-' : ''
   const name = prefix + 'winter_csrf'
@@ -34,6 +38,8 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[2]) : ''
 }
 
+// Single request pipeline: adds credentials and CSRF, retries once after a
+// 401 refresh, and surfaces ApiFailure with the server trace_id for support.
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
@@ -50,11 +56,11 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
     if (!refreshing) refreshing = refreshSession().finally(() => { refreshing = null })
     if (await refreshing) return request<T>(path, init, false)
     window.location.assign('/login')
-    throw new ApiFailure(401, 'UNAUTHORIZED', '登录已过期')
+    throw new ApiFailure(401, 'UNAUTHORIZED', 'Session expired')
   }
 
   if (!res.ok) {
-    let err: APIError = { code: 'UNKNOWN', message: `请求失败 (${res.status})` }
+    let err: APIError = { code: 'UNKNOWN', message: `Request failed (${res.status})` }
     try {
       err = (await res.json()) as APIError
     } catch {
@@ -86,7 +92,7 @@ export const api = {
       body: JSON.stringify({ username, password }),
     })
     if (!res.ok) {
-      let err: APIError = { code: 'UNAUTHORIZED', message: '用户名或口令不正确' }
+      let err: APIError = { code: 'UNAUTHORIZED', message: 'Invalid username or password' }
       try {
         err = (await res.json()) as APIError
       } catch {

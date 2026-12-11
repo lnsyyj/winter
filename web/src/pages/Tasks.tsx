@@ -17,7 +17,7 @@ export default function Tasks() {
 
   const openDetail = (id: string) => {
     setDetailError('')
-    taskApi.get(id).then(setDetail).catch((e) => setDetailError(errorMessage(e, '详情加载失败')))
+    taskApi.get(id).then(setDetail).catch((e) => setDetailError(errorMessage(e, 'Failed to load task detail')))
   }
 
   return (
