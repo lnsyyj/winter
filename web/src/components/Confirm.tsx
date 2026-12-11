@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { useI18n } from '../i18n'
 
 type ConfirmOptions = {
   title: string
@@ -12,6 +13,7 @@ type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>
 const ConfirmContext = createContext<ConfirmFn | null>(null)
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const [options, setOptions] = useState<ConfirmOptions | null>(null)
   const [resolver, setResolver] = useState<((value: boolean) => void) | null>(null)
 
@@ -40,12 +42,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 10 }}>{options.title}</div>
             <div style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.7 }}>{options.message}</div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 22 }}>
-              <button className="btn" onClick={() => finish(false)}>取消</button>
+              <button className="btn" onClick={() => finish(false)}>{t('common.cancel')}</button>
               <button
                 className={options.danger ? 'btn btn-danger' : 'btn btn-primary'}
                 onClick={() => finish(true)}
               >
-                {options.confirmText ?? '确认'}
+                {options.confirmText ?? t('common.confirm')}
               </button>
             </div>
           </div>

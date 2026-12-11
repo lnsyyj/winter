@@ -65,12 +65,21 @@ src/
 ├── hooks/
 │   └── useRequest.ts   统一 data/loading/error/reload，页面不重复写状态
 ├── config.ts           环境配置（VITE_API_BASE）
+├── i18n/               国际化：Provider + zh-CN/en-US 类型安全语言包
 ├── pages/              页面组件
 ├── stores/auth.tsx     鉴权 Context
 ├── types/api.ts        后端响应类型（与 Go json tag 对齐）
 ├── styles.css          全局样式
 └── main.tsx            路由入口
 ```
+
+## 国际化（i18n）
+
+- 顶栏右上角 `中文 / English` 切换；选择持久化到 `localStorage.winter.locale`，首次按浏览器语言自动选择
+- 语言包在 `src/i18n/zh-CN.ts`（类型源）与 `en-US.ts`（`satisfies Dict`）；**英文包少一个 key 会导致 `tsc` 失败**，加文案时不会漏翻译
+- 用法：`const { t } = useI18n()`，JSX 里 `{t('fleet.title')}`；带变量用 `{t('cap.scopeCurrent', { name })}`（模板 `{name}` 插值）
+- 加新语言：新建 `src/i18n/<locale>.ts` 并 `satisfies Dict`，在 `index.tsx` 的 `dictionaries` 注册，在切换器加 `<option>`
+- 错误/校验提示按 AGENTS.md §4.1 保持英文（两种语言一致）；`ErrorBoundary` 是最外层兜底、在 Provider 外，错误页文案固定中文，不依赖 i18n
 
 ## 鉴权
 

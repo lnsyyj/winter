@@ -1,9 +1,11 @@
 import { useCluster } from '../stores/cluster'
 import { Badge, HealthBadge } from '../components/ui'
+import { useI18n } from '../i18n'
 
 // Extension smoke test: a read-only page built only by reusing ClusterContext
 // and shared ui components. No new API method, no new type, no new store.
 export default function Capacity() {
+  const { t } = useI18n()
   const { clusters, currentCluster, currentClusterId } = useCluster()
   const visible = currentClusterId ? clusters.filter((c) => c.id === currentClusterId) : clusters
 
@@ -16,9 +18,9 @@ export default function Capacity() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">容量摘要</div>
+          <div className="page-title">{t('cap.title')}</div>
           <div className="page-desc">
-            按当前集群上下文汇总 Ceph 能力分布 · {currentCluster ? `当前：${currentCluster.name}` : '全部集群'}
+            {t('cap.desc')} · {currentCluster ? t('cap.scopeCurrent', { name: currentCluster.name }) : t('cap.scopeAll')}
           </div>
         </div>
       </div>
@@ -28,18 +30,18 @@ export default function Capacity() {
           <div className="card stat" key={x.cap}>
             <div className="stat-label">{x.cap}</div>
             <div className="stat-val">{x.count}</div>
-            <div className="stat-foot">个集群</div>
+            <div className="stat-foot">{t('cap.unit')}</div>
           </div>
         ))}
       </div>
 
       <div className="card">
-        <div className="card-head"><div className="card-title">集群健康概览</div></div>
+        <div className="card-head"><div className="card-title">{t('cap.overview')}</div></div>
         {visible.length === 0 ? (
-          <div className="empty">当前范围没有集群</div>
+          <div className="empty">{t('cap.empty')}</div>
         ) : (
           <table>
-            <thead><tr><th>集群</th><th>能力</th><th>健康</th><th>状态漂移</th></tr></thead>
+            <thead><tr><th>{t('cap.col.cluster')}</th><th>{t('cap.col.capability')}</th><th>{t('cap.col.health')}</th><th>{t('cap.col.drift')}</th></tr></thead>
             <tbody>
               {visible.map((c) => (
                 <tr key={c.id}>

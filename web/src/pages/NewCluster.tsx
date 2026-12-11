@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { clusterApi } from '../api/resources'
 import { ApiFailure } from '../api/client'
 import type { ClusterCapability } from '../types/api'
+import { useI18n } from '../i18n'
+import type { TranslationKey } from '../i18n/zh-CN'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-const STEPS = ['基本信息', '纳管模式', '确认提交']
+const STEPS: TranslationKey[] = ['new.step.basic', 'new.step.mode', 'new.step.confirm']
 
 export default function NewCluster() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
@@ -21,12 +24,12 @@ export default function NewCluster() {
   const validateStep = (): boolean => {
     setError('')
     if (step === 0) {
-      if (!name.trim()) { setError('Cluster name is required'); return false }
-      if (name.length > 128) { setError('Cluster name exceeds 128 characters'); return false }
+      if (!name.trim()) { setError(t('validate.nameRequired')); return false }
+      if (name.length > 128) { setError(t('validate.nameTooLong')); return false }
     }
     if (step === 1) {
-      if (fsid.trim() && !UUID_RE.test(fsid.trim())) { setError('FSID must be a valid UUID'); return false }
-      if (azId.trim() && !UUID_RE.test(azId.trim())) { setError('AZ ID must be a valid UUID'); return false }
+      if (fsid.trim() && !UUID_RE.test(fsid.trim())) { setError(t('validate.fsidInvalid')); return false }
+      if (azId.trim() && !UUID_RE.test(azId.trim())) { setError(t('validate.azidInvalid')); return false }
     }
     return true
   }
@@ -51,7 +54,7 @@ export default function NewCluster() {
       // Writes are async work orders; take the user to the task to watch progress.
       navigate(`/tasks/${result.task_id}`, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiFailure ? err.message : 'Submit failed, please retry')
+      setError(err instanceof ApiFailure ? err.message : t('validate.submitFailed'))
     } finally {
       setBusy(false)
     }
@@ -61,28 +64,28 @@ export default function NewCluster() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">新建集群</div>
-          <div className="page-desc">所有变更都落为异步工单，提交后到任务中心跟踪进度</div>
+          <div className="page-title">{t('new.title')}</div>
+          <div className="page-desc">{t('new.desc')}</div>
         </div>
       </div>
 
       <div className="card" style={{ maxWidth: 720 }}>
         <div className="card-head">
-          <div className="card-title">创建向导</div>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>步骤 {step + 1} / {STEPS.length}</div>
+          <div className="card-title">{t('new.wizard')}</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('new.step', { current: step + 1, total: STEPS.length })}</div>
         </div>
         <div className="card-body">
           <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-            {STEPS.map((s, i) => (
+            {STEPS.map((stepKey, i) => (
               <div
-                key={s}
+                key={stepKey}
                 style={{
                   flex: 1, padding: '8px 10px', borderRadius: 7, fontSize: 12,
                   background: i === step ? '#dbeafe' : i < step ? '#dcfce7' : '#f1f5f9',
                   color: i === step ? '#1e40af' : i < step ? '#166534' : '#64748b',
                 }}
               >
-                {i < step ? '✓ ' : `${i + 1}. `}{s}
+                {i < step ? '✓ ' : `${i + 1}. `}{t(stepKey)}
               </div>
             ))}
           </div>
@@ -93,19 +96,19 @@ export default function NewCluster() {
             {step === 0 && (
               <>
                 <div className="field">
-                  <label htmlFor="cname">集群名称（必填）</label>
+                  <label htmlFor="cname">{t('new.name')}</label>
                   <input
                     id="cname"
                     className="input"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="如 ceph-prod-02"
+                    placeholder={t('new.namePlaceholder')}
                     maxLength={128}
                     autoFocus
                   />
                 </div>
                 <div className="sub" style={{ marginTop: 10 }}>
-                  名称在平台内唯一标识一个集群，最长 128 字符。
+                  {t('new.nameHint')}
                 </div>
               </>
             )}
@@ -113,39 +116,39 @@ export default function NewCluster() {
             {step === 1 && (
               <>
                 <div className="field">
-                  <label htmlFor="cap">纳管模式</label>
+                  <label htmlFor="cap">{t('new.capability')}</label>
                   <select
                     id="cap"
                     className="select"
                     value={capability}
                     onChange={(e) => setCapability(e.target.value as ClusterCapability)}
                   >
-                    <option value="managed">managed（平台完全纳管）</option>
-                    <option value="limited">limited（受限纳管）</option>
+                    <option value="managed">{t('new.cap.managed')}</option>
+                    <option value="limited">{t('new.cap.limited')}</option>
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="fsid">FSID（可选，UUID）</label>
+                  <label htmlFor="fsid">{t('new.fsid')}</label>
                   <input
                     id="fsid"
                     className="input mono"
                     value={fsid}
                     onChange={(e) => setFsid(e.target.value)}
-                    placeholder="留空由 Agent 生成"
+                    placeholder={t('new.fsidPlaceholder')}
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="azid">可用区 AZ ID（可选，UUID）</label>
+                  <label htmlFor="azid">{t('new.azid')}</label>
                   <input
                     id="azid"
                     className="input mono"
                     value={azId}
                     onChange={(e) => setAzId(e.target.value)}
-                    placeholder="留空则不绑定"
+                    placeholder={t('new.azidPlaceholder')}
                   />
                 </div>
                 <div className="sub" style={{ marginTop: 10 }}>
-                  managed / limited 是后端的纳管模式，不是 RBD/RGW/CephFS 存储类型。
+                  {t('new.capNote')}
                 </div>
               </>
             )}
@@ -154,15 +157,15 @@ export default function NewCluster() {
               <>
                 <table>
                   <tbody>
-                    <tr><td className="sub">集群名称</td><td>{name}</td></tr>
-                    <tr><td className="sub">纳管模式</td><td><span className="badge b-info">{capability}</span></td></tr>
-                    <tr><td className="sub">FSID</td><td className="mono">{fsid || '（自动）'}</td></tr>
-                    <tr><td className="sub">AZ ID</td><td className="mono">{azId || '（不绑定）'}</td></tr>
-                    <tr><td className="sub">执行方式</td><td>异步工单 cluster.create，由 Agent 经 cephadm 完成 bootstrap</td></tr>
+                    <tr><td className="sub">{t('new.confirm.name')}</td><td>{name}</td></tr>
+                    <tr><td className="sub">{t('new.confirm.capability')}</td><td><span className="badge b-info">{capability}</span></td></tr>
+                    <tr><td className="sub">FSID</td><td className="mono">{fsid || t('new.auto')}</td></tr>
+                    <tr><td className="sub">AZ ID</td><td className="mono">{azId || t('new.unbound')}</td></tr>
+                    <tr><td className="sub">{t('new.confirm.execution')}</td><td>{t('new.confirm.executionValue')}</td></tr>
                   </tbody>
                 </table>
                 <div className="sub" style={{ marginTop: 14 }}>
-                  提交后返回 task_id，实际集群创建由 Agent 消费工单完成，本页不直接建集群（ADR-35）。
+                  {t('new.note')}
                 </div>
               </>
             )}
@@ -170,17 +173,17 @@ export default function NewCluster() {
             <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
               {step > 0 && (
                 <button type="button" className="btn" onClick={() => { setError(''); setStep((s) => s - 1) }}>
-                  上一步
+                  {t('new.prev')}
                 </button>
               )}
               {step < STEPS.length - 1 ? (
-                <button type="button" className="btn btn-primary" onClick={next}>下一步</button>
+                <button type="button" className="btn btn-primary" onClick={next}>{t('new.next')}</button>
               ) : (
                 <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {busy ? '提交中…' : '提交创建工单'}
+                  {busy ? t('new.submitting') : t('new.submit')}
                 </button>
               )}
-              <button type="button" className="btn" onClick={() => navigate('/fleet')}>取消</button>
+              <button type="button" className="btn" onClick={() => navigate('/fleet')}>{t('common.cancel')}</button>
             </div>
           </form>
         </div>

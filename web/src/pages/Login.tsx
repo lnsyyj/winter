@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../stores/auth'
 import { ApiFailure } from '../api/client'
+import { useI18n } from '../i18n'
 
 export default function Login() {
+  const { t } = useI18n()
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
@@ -19,7 +21,7 @@ export default function Login() {
       await signIn(username, password)
       navigate('/fleet', { replace: true })
     } catch (err) {
-      setError(err instanceof ApiFailure ? err.message : 'Sign-in failed, please retry')
+      setError(err instanceof ApiFailure ? err.message : t('validate.signInFailed'))
     } finally {
       setBusy(false)
     }
@@ -28,11 +30,11 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
-        <h1>Winter 控制台</h1>
-        <p>Ceph 存储管理平台 · 管理面登录</p>
+        <h1>{t('login.title')}</h1>
+        <p>{t('login.subtitle')}</p>
         {error && <div className="error-box">{error}</div>}
         <div className="field">
-          <label htmlFor="username">用户名</label>
+          <label htmlFor="username">{t('login.username')}</label>
           <input
             id="username"
             className="input"
@@ -43,7 +45,7 @@ export default function Login() {
           />
         </div>
         <div className="field">
-          <label htmlFor="password">口令</label>
+          <label htmlFor="password">{t('login.password')}</label>
           <input
             id="password"
             className="input"
@@ -55,7 +57,7 @@ export default function Login() {
           />
         </div>
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? '登录中…' : '登录'}
+          {busy ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
     </div>

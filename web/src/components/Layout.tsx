@@ -1,38 +1,43 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../stores/auth'
 import { useCluster } from '../stores/cluster'
+import { useI18n, type Locale } from '../i18n'
+import type { TranslationKey } from '../i18n/zh-CN'
 
-const NAV = [
+// Keep nav destinations in one place; labels are resolved through i18n so a
+// locale switch updates titles and the active crumb together.
+const NAV: { group: TranslationKey; items: { to: string; label: TranslationKey; icon: string }[] }[] = [
   {
-    group: '全局',
+    group: 'nav.group.global',
     items: [
-      { to: '/fleet', label: '集群状态总览', icon: '◈' },
-      { to: '/clusters/new', label: '新建集群', icon: '＋' },
-      { to: '/dashboard', label: '运营看板', icon: '▦' },
-      { to: '/capacity', label: '容量摘要', icon: '▤' },
+      { to: '/fleet', label: 'nav.fleet', icon: '◈' },
+      { to: '/clusters/new', label: 'nav.newCluster', icon: '＋' },
+      { to: '/dashboard', label: 'nav.dashboard', icon: '▦' },
+      { to: '/capacity', label: 'nav.capacity', icon: '▤' },
     ],
   },
   {
-    group: '运维',
+    group: 'nav.group.ops',
     items: [
-      { to: '/tasks', label: '任务中心', icon: '▶' },
+      { to: '/tasks', label: 'nav.tasks', icon: '▶' },
     ],
   },
 ]
 
-const TITLES: Record<string, string> = {
-  '/fleet': '集群状态总览',
-  '/clusters/new': '新建集群',
-  '/dashboard': '运营看板',
-  '/capacity': '容量摘要',
-  '/tasks': '任务中心',
+const TITLES: Record<string, TranslationKey> = {
+  '/fleet': 'nav.fleet',
+  '/clusters/new': 'nav.newCluster',
+  '/dashboard': 'nav.dashboard',
+  '/capacity': 'nav.capacity',
+  '/tasks': 'nav.tasks',
 }
 
 export default function Layout() {
   const { user, signOut } = useAuth()
   const { clusters, currentClusterId, setCurrentClusterId } = useCluster()
+  const { t, locale, setLocale } = useI18n()
   const loc = useLocation()
-  const title = TITLES[loc.pathname] ?? '控制台'
+  const title = t(TITLES[loc.pathname] ?? 'shell.console')
 
   return (
     <div className="app">
@@ -41,13 +46,13 @@ export default function Layout() {
           <div className="logo-mark">W</div>
           <div>
             <div>Winter</div>
-            <div style={{ fontSize: 10, color: '#64748b' }}>Ceph 存储控制面</div>
+            <div style={{ fontSize: 10, color: '#64748b' }}>{t('shell.tagline')}</div>
           </div>
         </div>
         <nav className="nav">
           {NAV.map((g) => (
             <div className="nav-group" key={g.group}>
-              <div className="nav-title">{g.group}</div>
+              <div className="nav-title">{t(g.group)}</div>
               {g.items.map((it) => (
                 <NavLink
                   key={it.to}
@@ -55,39 +60,49 @@ export default function Layout() {
                   className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                 >
                   <span className="ico">{it.icon}</span>
-                  {it.label}
+                  {t(it.label)}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
         <div className="sidebar-foot">
-          v0.1 · 正式实现 · PostgreSQL
+          {t('shell.footer')}
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
-          <div className="crumb">控制台 / <b>{title}</b></div>
+          <div className="crumb">{t('shell.console')} / <b>{title}</b></div>
           <div className="top-right">
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>当前集群</span>
+            <select
+              className="select"
+              style={{ width: 78, padding: '5px 6px' }}
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as Locale)}
+              aria-label={t('shell.language')}
+            >
+              <option value="zh-CN">中文</option>
+              <option value="en-US">English</option>
+            </select>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('shell.currentCluster')}</span>
             <select
               className="select"
               style={{ width: 180, padding: '5px 9px' }}
               value={currentClusterId}
               onChange={(e) => setCurrentClusterId(e.target.value)}
-              aria-label="当前集群"
+              aria-label={t('shell.currentCluster')}
             >
-              <option value="">全部集群</option>
+              <option value="">{t('shell.allClusters')}</option>
               {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <span className="badge b-ok" style={{ fontSize: 11 }}>真实后端</span>
+            <span className="badge b-ok" style={{ fontSize: 11 }}>{t('shell.realBackend')}</span>
             <div className="user-chip">
               <div className="avatar">{user?.username?.slice(0, 1).toUpperCase() ?? '?'}</div>
               <span>{user?.username ?? '—'}</span>
             </div>
             <span className="sub">{user?.role ?? '—'}</span>
-          <button className="btn btn-sm" onClick={() => { void signOut() }}>退出</button>
+            <button className="btn btn-sm" onClick={() => { void signOut() }}>{t('shell.signOut')}</button>
           </div>
         </header>
         <main className="content">

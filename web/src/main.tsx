@@ -16,10 +16,12 @@ import NewCluster from './pages/NewCluster'
 import Capacity from './pages/Capacity'
 import RequireRole from './components/RequireRole'
 import './styles.css'
+import { I18nProvider, useI18n } from './i18n'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="loading">加载中…</div>
+  const { t } = useI18n()
+  if (loading) return <div className="loading">{t('common.loading')}</div>
   if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
@@ -53,7 +55,9 @@ createRoot(document.getElementById('root')!).render(
           <ConfirmProvider>
             <AuthProvider>
               <ClusterProvider>
-                <App />
+                <I18nProvider>
+                  <App />
+                </I18nProvider>
               </ClusterProvider>
             </AuthProvider>
           </ConfirmProvider>

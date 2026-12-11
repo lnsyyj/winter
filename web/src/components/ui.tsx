@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n'
 
 export function Badge({ kind, children }: { kind: 'ok' | 'warn' | 'danger' | 'info' | 'gray'; children: ReactNode }) {
   return <span className={`badge b-${kind}`}>{children}</span>
@@ -14,10 +15,11 @@ export function Bar({ value }: { value: number }) {
 }
 
 export function HealthBadge({ health }: { health: string }) {
+  const { t } = useI18n()
   if (health === 'HEALTH_OK') return <Badge kind="ok">HEALTH_OK</Badge>
   if (health === 'HEALTH_WARN') return <Badge kind="warn">HEALTH_WARN</Badge>
   if (health === 'HEALTH_ERR') return <Badge kind="danger">HEALTH_ERR</Badge>
-  return <Badge kind="gray">{health || '未知'}</Badge>
+  return <Badge kind="gray">{health || t('common.unknown')}</Badge>
 }
 
 export function StatusBadge({ status }: { status: string }) {
@@ -29,24 +31,25 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function ErrorBox({ message, traceId }: { message: string; traceId?: string }) {
+  const { t } = useI18n()
   const copy = () => {
     if (traceId) void navigator.clipboard?.writeText(traceId)
   }
   return (
     <div className="error-box">
-      <div>加载失败：{message}</div>
+      <div>{t('common.loadFailed')}{message}</div>
       {traceId && (
         <div style={{ marginTop: 8, fontSize: 11, opacity: .85 }}>
           Trace ID:{' '}
           <code
             className="mono"
             onClick={copy}
-            title="点击复制"
+            title={t('common.copy')}
             style={{ cursor: 'pointer', borderBottom: '1px dotted currentColor' }}
           >
             {traceId}
           </code>
-          <span style={{ marginLeft: 8 }}>（点击复制，便于报障）</span>
+          <span style={{ marginLeft: 8 }}>{t('common.copyTrace')}</span>
         </div>
       )}
     </div>
