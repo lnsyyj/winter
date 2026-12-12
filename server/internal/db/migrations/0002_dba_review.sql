@@ -62,7 +62,7 @@ begin
     alter table tasks add constraint tasks_type_allowed check (type in (
       'cluster.create','cluster.import','cluster.sync','cluster.delete',
       'host.precheck','pool.create','osd.create'
-    ) not valid);
+    )) not valid;
   end if;
 end $$;
 

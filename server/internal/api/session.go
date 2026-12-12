@@ -89,11 +89,9 @@ func cookieOrBearer(c *gin.Context) string {
 	if h := c.GetHeader("Authorization"); strings.HasPrefix(h, "Bearer ") {
 		return strings.TrimPrefix(h, "Bearer ")
 	}
-	prefix := ""
-	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
-		prefix = "__Host-"
-	}
-	if v := cookieValue(c, prefix+accessCookie); v != "" {
+	// Try both names: the server sets __Host- in prod, but reading must not
+	// depend on TLS/proxy headers (direct health checks and tests bypass nginx).
+	if v := cookieValue(c, "__Host-"+accessCookie); v != "" {
 		return v
 	}
 	return cookieValue(c, accessCookie)
@@ -103,11 +101,9 @@ func cookieOrBearer(c *gin.Context) string {
 // to the JSON body for non-browser clients. Body binding is intentionally
 // optional here so cookie-only requests need no payload.
 func refreshTokenFrom(c *gin.Context) string {
-	prefix := ""
-	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
-		prefix = "__Host-"
-	}
-	if v := cookieValue(c, prefix+refreshCookie); v != "" {
+	// Same dual-name lookup as cookieOrBearer; never infer cookie name from
+	// transport headers (TLS may be terminated upstream).
+	if v := cookieValue(c, "__Host-"+refreshCookie); v != "" {
 		return v
 	}
 	if v := cookieValue(c, refreshCookie); v != "" {
@@ -136,11 +132,7 @@ func requireCSRF() gin.HandlerFunc {
 			ctx.Next()
 			return
 		}
-		prefix := ""
-		if ctx.Request.TLS != nil || ctx.GetHeader("X-Forwarded-Proto") == "https" {
-			prefix = "__Host-"
-		}
-		want := cookieValue(ctx, prefix+csrfCookie)
+		want := cookieValue(ctx, "__Host-"+csrfCookie)
 		if want == "" {
 			want = cookieValue(ctx, csrfCookie)
 		}

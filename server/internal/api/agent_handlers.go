@@ -23,11 +23,13 @@ func slogClaimError(err error) {
 func (s *Server) requireAgent() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		h := c.GetHeader("Authorization")
-		if len(h) <= 7 || h[:7] != "Agent " {
+		// "Agent " is 6 chars (including the space); slicing [:7] would also
+		// consume the first token character and never match.
+		if len(h) <= 6 || h[:6] != "Agent " {
 			fail(c, http.StatusUnauthorized, codeUnauthorized, "missing Agent token")
 			return
 		}
-		plain := h[7:]
+		plain := h[6:]
 		digest := auth.HashRefreshToken(plain)
 		var agentID string
 		var revokedAt *time.Time
