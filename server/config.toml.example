@@ -1,0 +1,32 @@
+# Winter Server configuration file (example).
+#
+# Precedence: environment variable > this file > built-in default.
+# Only non-empty values take effect; leave a key out to use the default.
+#
+# Path: set WINTER_CONFIG to point here, otherwise /etc/winter/config.toml is used.
+# If the file does not exist the server runs in env-only mode (backward compatible).
+#
+# SECURITY: this file contains secrets. Keep it 0600 and NEVER commit the real one.
+# Only this .example template is tracked in git.
+
+LISTEN_ADDR = "127.0.0.1:8081"
+
+# DATABASE_URL is required unless supplied via environment variable.
+# Characters like @ / : ? # in the password must be URL-encoded.
+DATABASE_URL = "postgres://winter:CHANGE_ME@127.0.0.1:5432/winter?sslmode=disable"
+
+# Optional: defaults to DATABASE_URL when omitted.
+# AUDIT_DATABASE_URL = "postgres://winter:CHANGE_ME@127.0.0.1:5432/winter_audit?sslmode=disable"
+
+# Required: at least 32 characters.
+JWT_SECRET = "CHANGE_ME_AT_LEAST_32_CHARACTERS_LONG"
+
+APP_ENV = "dev"
+
+# Duration: Go duration ("15m", "168h") or a bare integer in seconds ("900").
+ACCESS_TTL = "15m"
+REFRESH_TTL = "168h"
+
+# Break-glass local admin; leave ADMIN_PASSWORD empty to skip initialization.
+ADMIN_USER = "admin"
+# ADMIN_PASSWORD = "CHANGE_ME"

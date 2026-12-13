@@ -7,7 +7,7 @@
 
 ```
 main.go                        启动与优雅关闭（配置 → 连接池 → 迁移 → 管理员 → 监听）
-internal/config/               只从环境变量读配置（ADR-17：配置由编排层注入）
+internal/config/               三级配置：环境变量 > 配置文件 > 默认值（兼容 ADR-17 纯环境变量模式）
 internal/db/                   业务库 + 审计库双连接池、embed 迁移、break-glass 管理员
   migrations/*.sql             业务库迁移
   migrations/audit/*.sql       审计库迁移（独立库，ADR-29）
@@ -21,7 +21,18 @@ internal/api/                  Gin 路由、鉴权中间件、REST handler
 
 包依赖与改动影响面见 [实现层模块独立性](../docs/02-研发线/04-架构师/实现层模块独立性.md)。
 
-## 2. 配置（全部环境变量）
+## 2. 配置
+
+### 生效优先级
+
+**环境变量 > 配置文件 > 程序默认值**。同名项按此顺序取第一个非空值。
+
+- 配置文件路径由 `WINTER_CONFIG` 指定，未设置时默认 `/etc/winter/config.toml`。
+- 配置文件不存在 → 退化为纯环境变量模式（兼容既有 `server.env` 部署，无需改动）。
+- 配置文件存在但格式错误 → 拒绝启动（不静默吞掉配置错误）。
+- 模板见 [`config.toml.example`](config.toml.example)，只提交模板，真实文件含密钥须 0600 且不入库。
+
+### 配置项
 
 | 变量 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- |

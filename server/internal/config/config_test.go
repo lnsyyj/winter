@@ -1,6 +1,9 @@
 package config
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -136,4 +139,90 @@ func TestDurationEnv(t *testing.T) {
 			}
 		})
 	}
+}
+
+func writeConfigFile(t *testing.T, content string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatalf("write config file failed: %v", err)
+	}
+	return p
+}
+
+func clearConfigEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range managedEnvKeys {
+		t.Setenv(k, "")
+	}
+	t.Setenv(configPathEnv, "")
+}
+
+func TestConfigFileAndPrecedence(t *testing.T) {
+	secret := strings.Repeat("s", 32)
+	fileContent := fmt.Sprintf(`LISTEN_ADDR = "0.0.0.0:9000"
+DATABASE_URL = "postgres://from-file"
+JWT_SECRET = "%s"
+APP_ENV = "prod"
+ACCESS_TTL = "20"
+ADMIN_USER = "fileadmin"
+`, secret)
+
+	t.Run("config file supplies values", func(t *testing.T) {
+		clearConfigEnv(t)
+		t.Setenv(configPathEnv, writeConfigFile(t, fileContent))
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.ListenAddr != "0.0.0.0:9000" || c.DatabaseURL != "postgres://from-file" ||
+			c.Env != "prod" || c.AdminUser != "fileadmin" {
+			t.Fatalf("config file values not loaded: %+v", c)
+		}
+		if c.AuditDBURL != c.DatabaseURL {
+			t.Fatal("audit URL should fall back to file DATABASE_URL")
+		}
+		if c.AccessTTL != 20*time.Second || c.RefreshTTL != 7*24*time.Hour {
+			t.Fatalf("file/default TTL mix incorrect: %s / %s", c.AccessTTL, c.RefreshTTL)
+		}
+	})
+
+	t.Run("environment overrides config file", func(t *testing.T) {
+		clearConfigEnv(t)
+		t.Setenv(configPathEnv, writeConfigFile(t, fileContent))
+		t.Setenv("LISTEN_ADDR", "127.0.0.1:7777")
+		t.Setenv("DATABASE_URL", "postgres://from-env")
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.ListenAddr != "127.0.0.1:7777" || c.DatabaseURL != "postgres://from-env" {
+			t.Fatalf("env must win over file: %+v", c)
+		}
+		if c.Env != "prod" || c.AdminUser != "fileadmin" {
+			t.Fatalf("non-overridden keys must still come from file: %+v", c)
+		}
+	})
+
+	t.Run("missing file falls back to env and defaults", func(t *testing.T) {
+		clearConfigEnv(t)
+		t.Setenv(configPathEnv, filepath.Join(t.TempDir(), "not-exist.toml"))
+		t.Setenv("DATABASE_URL", "postgres://x")
+		t.Setenv("JWT_SECRET", secret)
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.ListenAddr != "127.0.0.1:8081" || c.Env != "dev" {
+			t.Fatalf("defaults should apply when file absent: %+v", c)
+		}
+	})
+
+	t.Run("malformed file must fail", func(t *testing.T) {
+		clearConfigEnv(t)
+		t.Setenv(configPathEnv, writeConfigFile(t, "this is not valid toml = ="))
+		if _, err := Load(); err == nil {
+			t.Fatal("expected parse error but succeeded")
+		}
+	})
 }

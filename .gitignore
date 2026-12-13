@@ -45,6 +45,10 @@ venv/
 .env
 .env.*
 !.env.example
+config.toml
+**/config.toml
+!config.toml.example
+!**/config.toml.example
 *.key
 *.pem
 *.p12
