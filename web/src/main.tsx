@@ -50,19 +50,19 @@ function App() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BrowserRouter>
-        <ToastProvider>
-          <ConfirmProvider>
-            <AuthProvider>
-              <ClusterProvider>
-                <I18nProvider>
+      <I18nProvider>
+        <BrowserRouter>
+          <ToastProvider>
+            <ConfirmProvider>
+              <AuthProvider>
+                <ClusterProvider>
                   <App />
-                </I18nProvider>
-              </ClusterProvider>
-            </AuthProvider>
-          </ConfirmProvider>
-        </ToastProvider>
-      </BrowserRouter>
+                </ClusterProvider>
+              </AuthProvider>
+            </ConfirmProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </I18nProvider>
     </ErrorBoundary>
   </StrictMode>,
 )
