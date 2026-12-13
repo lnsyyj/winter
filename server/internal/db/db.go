@@ -25,12 +25,21 @@ type DB struct {
 	Audit *pgxpool.Pool
 }
 
-func Open(ctx context.Context, businessURL, auditURL string) (*DB, error) {
-	bp, err := openPool(ctx, businessURL)
+// PoolConfig carries connection-pool sizing from the config layer. Keeping it
+// here (rather than importing the config package) avoids a db -> config cycle.
+type PoolConfig struct {
+	MaxConns        int
+	MinConns        int
+	MaxConnLifetime time.Duration
+	MaxConnIdleTime time.Duration
+}
+
+func Open(ctx context.Context, businessURL, auditURL string, pc PoolConfig) (*DB, error) {
+	bp, err := openPool(ctx, businessURL, pc)
 	if err != nil {
 		return nil, fmt.Errorf("connect business database: %w", err)
 	}
-	ap, err := openPool(ctx, auditURL)
+	ap, err := openPool(ctx, auditURL, pc)
 	if err != nil {
 		bp.Close()
 		return nil, fmt.Errorf("connect audit database: %w", err)
@@ -38,16 +47,15 @@ func Open(ctx context.Context, businessURL, auditURL string) (*DB, error) {
 	return &DB{Pool: bp, Audit: ap}, nil
 }
 
-func openPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+func openPool(ctx context.Context, dsn string, pc PoolConfig) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, err
 	}
-	// 单副本默认 20 个连接（ADR-37：3 副本 × 20 远低于 PG max_connections）
-	cfg.MaxConns = 20
-	cfg.MinConns = 2
-	cfg.MaxConnLifetime = time.Hour
-	cfg.MaxConnIdleTime = 15 * time.Minute
+	cfg.MaxConns = int32(pc.MaxConns)
+	cfg.MinConns = int32(pc.MinConns)
+	cfg.MaxConnLifetime = pc.MaxConnLifetime
+	cfg.MaxConnIdleTime = pc.MaxConnIdleTime
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

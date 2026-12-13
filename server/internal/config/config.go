@@ -33,6 +33,13 @@ type Config struct {
 	AccessTTL  time.Duration
 	RefreshTTL time.Duration
 
+	// Connection pool sizing (ADR-37). Defaults match the previous
+	// hard-coded values so existing deployments keep the same behaviour.
+	DBMaxConns        int
+	DBMinConns        int
+	DBMaxConnLifetime time.Duration
+	DBMaxConnIdleTime time.Duration
+
 	// Break-glass local admin created on first start (ADR-34).
 	AdminUser     string
 	AdminPassword string
@@ -52,6 +59,11 @@ type fileConfig struct {
 	Env           string `toml:"APP_ENV"`
 	AccessTTL     string `toml:"ACCESS_TTL"`
 	RefreshTTL    string `toml:"REFRESH_TTL"`
+
+	DBMaxConns        string `toml:"DB_MAX_CONNS"`
+	DBMinConns        string `toml:"DB_MIN_CONNS"`
+	DBMaxConnLifetime string `toml:"DB_MAX_CONN_LIFETIME"`
+	DBMaxConnIdleTime string `toml:"DB_MAX_CONN_IDLE_TIME"`
 }
 
 type loader struct {
@@ -98,6 +110,14 @@ func fileValue(f fileConfig, key string) string {
 		return f.AccessTTL
 	case "REFRESH_TTL":
 		return f.RefreshTTL
+	case "DB_MAX_CONNS":
+		return f.DBMaxConns
+	case "DB_MIN_CONNS":
+		return f.DBMinConns
+	case "DB_MAX_CONN_LIFETIME":
+		return f.DBMaxConnLifetime
+	case "DB_MAX_CONN_IDLE_TIME":
+		return f.DBMaxConnIdleTime
 	default:
 		return ""
 	}
@@ -154,7 +174,41 @@ func Load() (*Config, error) {
 	if c.RefreshTTL, err = l.duration("REFRESH_TTL", 7*24*time.Hour); err != nil {
 		return nil, err
 	}
+
+	if c.DBMaxConns, err = l.int("DB_MAX_CONNS", 20); err != nil {
+		return nil, err
+	}
+	if c.DBMinConns, err = l.int("DB_MIN_CONNS", 2); err != nil {
+		return nil, err
+	}
+	if c.DBMaxConns < 1 || c.DBMaxConns > 1<<31-1 {
+		return nil, fmt.Errorf("DB_MAX_CONNS must be between 1 and 2147483647 (got %d)", c.DBMaxConns)
+	}
+	if c.DBMinConns < 0 || c.DBMinConns > c.DBMaxConns {
+		return nil, fmt.Errorf("DB_MIN_CONNS must be between 0 and DB_MAX_CONNS (got %d, max %d)", c.DBMinConns, c.DBMaxConns)
+	}
+	if c.DBMaxConnLifetime, err = l.duration("DB_MAX_CONN_LIFETIME", time.Hour); err != nil {
+		return nil, err
+	}
+	if c.DBMaxConnIdleTime, err = l.duration("DB_MAX_CONN_IDLE_TIME", 15*time.Minute); err != nil {
+		return nil, err
+	}
 	return c, nil
+}
+
+// int resolves a value through the same precedence and parses it as a base-10
+// integer. Non-numeric values are rejected at startup rather than silently
+// falling back, so a typo cannot go unnoticed.
+func (l *loader) int(key string, def int) (int, error) {
+	v := strings.TrimSpace(l.resolve(key, ""))
+	if v == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("invalid %s: %w", key, err)
+	}
+	return n, nil
 }
 
 // duration resolves a value through the same precedence, then parses it.

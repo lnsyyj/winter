@@ -45,6 +45,12 @@ internal/api/                  Gin 路由、鉴权中间件、REST handler
 | `REFRESH_TTL` | 否 | `168h` | 同上 |
 | `ADMIN_USER` | 否 | `admin` | break-glass 本地管理员 |
 | `ADMIN_PASSWORD` | 否 | — | 未设置则跳过初始化（不会生成默认口令） |
+| `DB_MAX_CONNS` | 否 | `20` | 每池最大连接数；3 副本 × 20 远低于 PG `max_connections`（ADR-37） |
+| `DB_MIN_CONNS` | 否 | `2` | 最小保底连接，0～`DB_MAX_CONNS` |
+| `DB_MAX_CONN_LIFETIME` | 否 | `1h` | 连接最长存活时间，支持 Go duration 或纯秒数 |
+| `DB_MAX_CONN_IDLE_TIME` | 否 | `15m` | 空闲连接回收时间，同上 |
+
+连接池参数同样遵循三级优先级。业务库与审计库各用独立的池（ADR-29），参数对两者一致；无效值（非数字、`DB_MAX_CONNS < 1`、`DB_MIN_CONNS > DB_MAX_CONNS`）拒绝启动。
 
 ## 3. 运行
 

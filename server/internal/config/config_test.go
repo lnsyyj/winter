@@ -12,6 +12,7 @@ import (
 var managedEnvKeys = []string{
 	"DATABASE_URL", "AUDIT_DATABASE_URL", "JWT_SECRET", "LISTEN_ADDR",
 	"ADMIN_USER", "ADMIN_PASSWORD", "APP_ENV", "ACCESS_TTL", "REFRESH_TTL",
+	"DB_MAX_CONNS", "DB_MIN_CONNS", "DB_MAX_CONN_LIFETIME", "DB_MAX_CONN_IDLE_TIME",
 }
 
 func TestLoad(t *testing.T) {
@@ -223,6 +224,79 @@ ADMIN_USER = "fileadmin"
 		t.Setenv(configPathEnv, writeConfigFile(t, "this is not valid toml = ="))
 		if _, err := Load(); err == nil {
 			t.Fatal("expected parse error but succeeded")
+		}
+	})
+}
+
+func TestPoolConfigPrecedence(t *testing.T) {
+	secret := strings.Repeat("s", 32)
+	base := fmt.Sprintf("DATABASE_URL = \"postgres://x\"\nJWT_SECRET = \"%s\"\n", secret)
+
+	t.Run("defaults", func(t *testing.T) {
+		clearConfigEnv(t)
+		t.Setenv(configPathEnv, writeConfigFile(t, base))
+		t.Setenv("DATABASE_URL", "postgres://x")
+		t.Setenv("JWT_SECRET", secret)
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.DBMaxConns != 20 || c.DBMinConns != 2 ||
+			c.DBMaxConnLifetime != time.Hour || c.DBMaxConnIdleTime != 15*time.Minute {
+			t.Fatalf("pool defaults incorrect: %+v", c)
+		}
+	})
+
+	t.Run("file supplies pool values", func(t *testing.T) {
+		clearConfigEnv(t)
+		content := base + `DB_MAX_CONNS = "8"
+DB_MIN_CONNS = "1"
+DB_MAX_CONN_LIFETIME = "30m"
+DB_MAX_CONN_IDLE_TIME = "5m"
+`
+		t.Setenv(configPathEnv, writeConfigFile(t, content))
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.DBMaxConns != 8 || c.DBMinConns != 1 ||
+			c.DBMaxConnLifetime != 30*time.Minute || c.DBMaxConnIdleTime != 5*time.Minute {
+			t.Fatalf("pool file values incorrect: %+v", c)
+		}
+	})
+
+	t.Run("env overrides file", func(t *testing.T) {
+		clearConfigEnv(t)
+		content := base + `DB_MAX_CONNS = "8"
+`
+		t.Setenv(configPathEnv, writeConfigFile(t, content))
+		t.Setenv("DB_MAX_CONNS", "12")
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load failed: %v", err)
+		}
+		if c.DBMaxConns != 12 {
+			t.Fatalf("env should win: got %d", c.DBMaxConns)
+		}
+	})
+
+	t.Run("invalid values rejected", func(t *testing.T) {
+		for _, tc := range []struct{ key, value string }{
+			{"DB_MAX_CONNS", "abc"},
+			{"DB_MAX_CONNS", "0"},
+			{"DB_MIN_CONNS", "99"},
+			{"DB_MAX_CONN_LIFETIME", "bogus"},
+		} {
+			t.Run(tc.key+"="+tc.value, func(t *testing.T) {
+				clearConfigEnv(t)
+				t.Setenv(configPathEnv, writeConfigFile(t, base))
+				t.Setenv("DATABASE_URL", "postgres://x")
+				t.Setenv("JWT_SECRET", secret)
+				t.Setenv(tc.key, tc.value)
+				if _, err := Load(); err == nil {
+					t.Fatalf("expected error for %s=%s", tc.key, tc.value)
+				}
+			})
 		}
 	})
 }
