@@ -33,7 +33,7 @@ type createClusterReq struct {
 
 // GET /v1/clusters —— 纳管单位是 cluster（ADR-27/ADR-35），列表按 capability/health 筛选。
 func (s *Server) listClusters(c *gin.Context) {
-	p := parsePagination(c)
+	p := s.parsePagination(c)
 	capability := c.Query("capability")
 	health := c.Query("health")
 

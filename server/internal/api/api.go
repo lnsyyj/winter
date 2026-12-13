@@ -26,7 +26,11 @@ func New(cfg *config.Config, database *db.DB) *Server {
 		cfg:   cfg,
 		db:    database,
 		audit: audit.New(database.Audit),
-		queue: task.New(database.Pool),
+		queue: task.NewWithPolicy(database.Pool, task.Policy{
+			Lease:    cfg.TaskLease,
+			MaxTries: cfg.TaskMaxTries,
+			Backoffs: cfg.TaskBackoffs,
+		}),
 	}
 }
 

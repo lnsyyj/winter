@@ -26,6 +26,8 @@ APP_ENV = "dev"
 # Duration: Go duration ("15m", "168h") or a bare integer in seconds ("900").
 ACCESS_TTL = "15m"
 REFRESH_TTL = "168h"
+# Clock-skew tolerance for JWT NotBefore (default 30s).
+JWT_CLOCK_SKEW = "30s"
 
 # Break-glass local admin; leave ADMIN_PASSWORD empty to skip initialization.
 ADMIN_USER = "admin"
@@ -37,3 +39,28 @@ DB_MAX_CONNS = "20"
 DB_MIN_CONNS = "2"
 DB_MAX_CONN_LIFETIME = "1h"
 DB_MAX_CONN_IDLE_TIME = "15m"
+
+# Logging. level: debug|info|warn|error. format: json|console.
+# output: "stderr" or a file path (parent dirs created, file mode 0600).
+LOG_LEVEL = "info"
+LOG_FORMAT = "console"
+LOG_OUTPUT = "stderr"
+
+# HTTP server. Durations accept Go syntax or a bare integer in seconds.
+# max header bytes is a plain integer.
+HTTP_READ_HEADER_TIMEOUT = "5s"
+HTTP_READ_TIMEOUT = "15s"
+HTTP_WRITE_TIMEOUT = "30s"
+HTTP_IDLE_TIMEOUT = "60s"
+HTTP_MAX_HEADER_BYTES = "1048576"
+SHUTDOWN_TIMEOUT = "10s"
+
+# Task queue (ADR-36). Lease must be > 0; max tries >= 1.
+# Backoffs is a comma-separated duration list for attempts 1..N.
+TASK_LEASE = "30s"
+TASK_MAX_TRIES = "5"
+TASK_BACKOFFS = "1s,5s,30s,2m,10m"
+
+# List pagination: 1 <= default <= max.
+DEFAULT_PAGE_SIZE = "20"
+MAX_PAGE_SIZE = "100"

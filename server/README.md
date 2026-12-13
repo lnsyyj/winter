@@ -43,6 +43,7 @@ internal/api/                  Gin 路由、鉴权中间件、REST handler
 | `APP_ENV` | 否 | `dev` | 设为 `prod` 时 Gin 进 ReleaseMode；日志改用 JSON 编码（dev 为控制台编码） |
 | `ACCESS_TTL` | 否 | `15m` | 支持 `15m` 或纯秒数 `900` |
 | `REFRESH_TTL` | 否 | `168h` | 同上 |
+| `JWT_CLOCK_SKEW` | 否 | `30s` | JWT `NotBefore` 时钟偏移容忍，须 ≥ 0 |
 | `ADMIN_USER` | 否 | `admin` | break-glass 本地管理员 |
 | `ADMIN_PASSWORD` | 否 | — | 未设置则跳过初始化（不会生成默认口令） |
 | `DB_MAX_CONNS` | 否 | `20` | 每池最大连接数；3 副本 × 20 远低于 PG `max_connections`（ADR-37） |
@@ -51,6 +52,27 @@ internal/api/                  Gin 路由、鉴权中间件、REST handler
 | `DB_MAX_CONN_IDLE_TIME` | 否 | `15m` | 空闲连接回收时间，同上 |
 
 连接池参数同样遵循三级优先级。业务库与审计库各用独立的池（ADR-29），参数对两者一致；无效值（非数字、`DB_MAX_CONNS < 1`、`DB_MIN_CONNS > DB_MAX_CONNS`）拒绝启动。
+
+### 日志、HTTP 与任务队列参数
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `LOG_LEVEL` | `info` | `debug` / `info` / `warn` / `error` |
+| `LOG_FORMAT` | `console`（prod 为 `json`） | `json` / `console` |
+| `LOG_OUTPUT` | `stderr` | 文件路径则写文件（自动建目录、0600） |
+| `HTTP_READ_HEADER_TIMEOUT` | `5s` | 读请求头超时 |
+| `HTTP_READ_TIMEOUT` | `15s` | 读完整请求超时 |
+| `HTTP_WRITE_TIMEOUT` | `30s` | 写响应超时 |
+| `HTTP_IDLE_TIMEOUT` | `60s` | keep-alive 空闲超时 |
+| `HTTP_MAX_HEADER_BYTES` | `1048576` | 请求头字节上限 |
+| `SHUTDOWN_TIMEOUT` | `10s` | 优雅关闭最长等待 |
+| `TASK_LEASE` | `30s` | Agent 派单租约窗口，须 > 0 |
+| `TASK_MAX_TRIES` | `5` | 达到即进死信（ADR-36），须 ≥ 1 |
+| `TASK_BACKOFFS` | `1s,5s,30s,2m,10m` | 逐次重试退避，逗号分隔的 duration 列表 |
+| `DEFAULT_PAGE_SIZE` | `20` | 列表默认页大小 |
+| `MAX_PAGE_SIZE` | `100` | 页大小上限，须 ≥ 默认值 |
+
+所有这些都遵循三级优先级，非法枚举/越界值在启动时拒绝，不会静默回退。API 契约常量（错误码、Cookie 名、CSRF header）刻意不可配置——改了会破坏客户端。
 
 ## 3. 运行
 

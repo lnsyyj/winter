@@ -141,7 +141,7 @@ func (s *Server) createTask(c *gin.Context) {
 
 // GET /v1/tasks —— 分页 + 状态/集群筛选。
 func (s *Server) listTasks(c *gin.Context) {
-	p := parsePagination(c)
+	p := s.parsePagination(c)
 	status := c.Query("status")
 	clusterID := c.Query("cluster_id")
 	if status != "" && !task.IsValidStatus(status) {

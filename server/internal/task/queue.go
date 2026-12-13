@@ -10,14 +10,14 @@ import (
 )
 
 const (
-	// DefaultLease 是派单时给的租约窗口；Agent 心跳续租，Server 侧只认这个时间。
+	// Defaults match the ADR-36 values. Kept for callers that do not supply a
+	// Policy and for table-driven tests of the backoff strategy.
 	DefaultLease = 30 * time.Second
-	// MaxAttempts 达到即进 DEAD_LETTER，不再自动重投（ADR-36 §2）。
-	MaxAttempts = 5
+	MaxAttempts  = 5
 )
 
-// backoffSteps 是 ADR-36 的延迟重试序列：1s → 5s → 30s → 2min → 10min。
-// 索引 0 对应「第 1 次尝试」；超过序列长度保持最后一档。
+// defaultBackoffs is the ADR-36 retry sequence: 1s → 5s → 30s → 2min → 10min.
+// backoffSteps is kept as an alias for existing tests.
 var backoffSteps = []time.Duration{
 	1 * time.Second,
 	5 * time.Second,
@@ -26,24 +26,48 @@ var backoffSteps = []time.Duration{
 	10 * time.Minute,
 }
 
-// BackoffDelay 返回第 attempt 次尝试失败后应等待的时间。
-// 单独导出是为了让退避策略能被表驱动单测锁住，不依赖数据库。
+// Policy carries the tunable queue parameters from the config layer.
+type Policy struct {
+	Lease    time.Duration
+	MaxTries int
+	Backoffs []time.Duration
+}
+
+func DefaultPolicy() Policy {
+	return Policy{Lease: DefaultLease, MaxTries: MaxAttempts, Backoffs: backoffSteps}
+}
+
+// BackoffDelay returns the delay after the given failed attempt using the
+// default policy. It stays exported for existing tests.
 func BackoffDelay(attempt int) time.Duration {
+	return delayFor(backoffSteps, attempt)
+}
+
+// delayFor indexes the backoff steps; attempt is 1-based and values beyond the
+// sequence stay at the last step.
+func delayFor(steps []time.Duration, attempt int) time.Duration {
+	if len(steps) == 0 {
+		return 0
+	}
 	if attempt < 1 {
 		attempt = 1
 	}
-	if attempt > len(backoffSteps) {
-		return backoffSteps[len(backoffSteps)-1]
+	if attempt > len(steps) {
+		return steps[len(steps)-1]
 	}
-	return backoffSteps[attempt-1]
+	return steps[attempt-1]
 }
 
 // Queue 封装 tasks 表上的队列操作。
 type Queue struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	policy Policy
 }
 
-func New(pool *pgxpool.Pool) *Queue { return &Queue{pool: pool} }
+// New keeps the original signature and uses ADR-36 defaults.
+func New(pool *pgxpool.Pool) *Queue { return NewWithPolicy(pool, DefaultPolicy()) }
+
+func NewWithPolicy(pool *pgxpool.Pool, p Policy) *Queue { return &Queue{pool: pool, policy: p} }
 
 // ClaimedTask 是派单结果，交给后续的 Agent 任务流序列化下发。
 type ClaimedTask struct {
@@ -68,7 +92,7 @@ func (q *Queue) Claim(ctx context.Context, owner string, lease time.Duration) (*
 		return nil, fmt.Errorf("claim owner must not be empty (Agent node_id required)")
 	}
 	if lease <= 0 {
-		lease = DefaultLease
+		lease = q.policy.Lease
 	}
 
 	tx, err := q.pool.Begin(ctx)
@@ -156,7 +180,7 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 	for _, e := range candidates {
 		nextAttempt := e.attempt + 1
 		status := "RETRYING"
-		if nextAttempt >= MaxAttempts {
+		if nextAttempt >= q.policy.MaxTries {
 			status = "DEAD_LETTER"
 		}
 		_, err := tx.Exec(ctx, `
@@ -169,7 +193,7 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 			       error_code       = 'LEASE_EXPIRED',
 			       last_progress_at = now()
 			 where id = $1::uuid and status = 'RUNNING'`,
-			e.id, nextAttempt, status, BackoffDelay(nextAttempt).Seconds())
+			e.id, nextAttempt, status, delayFor(q.policy.Backoffs, nextAttempt).Seconds())
 		if err != nil {
 			return 0, fmt.Errorf("reclaim task %s: %w", e.id, err)
 		}
@@ -185,7 +209,7 @@ func (q *Queue) ReclaimExpired(ctx context.Context) (int, error) {
 // Renew 由 Agent 心跳续租；返回 false 表示任务已不在自己名下（已被回收或完成）。
 func (q *Queue) Renew(ctx context.Context, taskID, owner string, lease time.Duration) (bool, error) {
 	if lease <= 0 {
-		lease = DefaultLease
+		lease = q.policy.Lease
 	}
 	tag, err := q.pool.Exec(ctx, `
 		update tasks

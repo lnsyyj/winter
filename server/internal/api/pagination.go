@@ -6,29 +6,35 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const (
-	defaultPageSize = 20
-	maxPageSize     = 100
-)
-
 type pagination struct {
 	Page   int `json:"page"`
 	Size   int `json:"size"`
 	Offset int `json:"-"`
 }
 
-// parsePagination 对非法/越界参数取安全值，而不是报错：
-// 列表接口的查询串来自浏览器，拼错一个参数不该让整页 400。
+// parsePagination uses the built-in defaults (20/100). Kept for callers and
+// tests that do not have a Server with configuration.
 func parsePagination(c *gin.Context) pagination {
-	p := pagination{Page: 1, Size: defaultPageSize}
+	return paginationFrom(c, 20, 100)
+}
+
+// parsePagination (method) applies configured bounds. Invalid or out-of-range values
+// fall back to safe numbers instead of failing the whole request: the query
+// string comes from a browser and a typo should not produce a 400.
+func (s *Server) parsePagination(c *gin.Context) pagination {
+	return paginationFrom(c, s.cfg.DefaultPageSize, s.cfg.MaxPageSize)
+}
+
+func paginationFrom(c *gin.Context, defaultSize, maxSize int) pagination {
+	p := pagination{Page: 1, Size: defaultSize}
 	if v, err := strconv.Atoi(c.Query("page")); err == nil && v > 0 {
 		p.Page = v
 	}
 	if v, err := strconv.Atoi(c.Query("size")); err == nil && v > 0 {
 		p.Size = v
 	}
-	if p.Size > maxPageSize {
-		p.Size = maxPageSize
+	if p.Size > maxSize {
+		p.Size = maxSize
 	}
 	p.Offset = (p.Page - 1) * p.Size
 	return p

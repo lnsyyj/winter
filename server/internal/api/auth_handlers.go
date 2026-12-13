@@ -35,7 +35,7 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 
-	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, id, req.Username, role, ver)
+	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, s.cfg.JWTClockSkew, id, req.Username, role, ver)
 	if err != nil {
 		fail(c, http.StatusInternalServerError, codeInternal, "failed to sign access token")
 		return
@@ -89,7 +89,7 @@ func (s *Server) refresh(c *gin.Context) {
 		return
 	}
 
-	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, id, username, role, ver)
+	access, err := auth.NewAccessToken(s.cfg.JWTSecret, s.cfg.AccessTTL, s.cfg.JWTClockSkew, id, username, role, ver)
 	if err != nil {
 		fail(c, http.StatusInternalServerError, codeInternal, "failed to sign access token")
 		return

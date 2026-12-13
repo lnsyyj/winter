@@ -37,7 +37,7 @@ func TestHashPassword(t *testing.T) {
 }
 
 func TestAccessTokenRoundTrip(t *testing.T) {
-	token, err := NewAccessToken(testSecret, 15*time.Minute, "user-1", "alice", "admin", 3)
+	token, err := NewAccessToken(testSecret, 15*time.Minute, 30*time.Second, "user-1", "alice", "admin", 3)
 	if err != nil {
 		t.Fatalf("sign failed: %v", err)
 	}
@@ -58,11 +58,11 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 }
 
 func TestAccessTokenRejectsInvalid(t *testing.T) {
-	valid, err := NewAccessToken(testSecret, 15*time.Minute, "user-1", "alice", "admin", 0)
+	valid, err := NewAccessToken(testSecret, 15*time.Minute, 30*time.Second, "user-1", "alice", "admin", 0)
 	if err != nil {
 		t.Fatalf("sign failed: %v", err)
 	}
-	expired, err := NewAccessToken(testSecret, -time.Minute, "user-1", "alice", "admin", 0)
+	expired, err := NewAccessToken(testSecret, -time.Minute, 30*time.Second, "user-1", "alice", "admin", 0)
 	if err != nil {
 		t.Fatalf("sign expired token failed: %v", err)
 	}

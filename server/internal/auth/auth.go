@@ -36,7 +36,7 @@ func CheckPassword(hash, pw string) bool {
 }
 
 // NewAccessToken 签发 access token
-func NewAccessToken(secret string, ttl time.Duration, userID, username, role string, ver int) (string, error) {
+func NewAccessToken(secret string, ttl, clockSkew time.Duration, userID, username, role string, ver int) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		Username: username,
@@ -47,7 +47,7 @@ func NewAccessToken(secret string, ttl time.Duration, userID, username, role str
 			Issuer:    "winter",
 			Audience:  jwt.ClaimStrings{"winter-platform"},
 			IssuedAt:  jwt.NewNumericDate(now),
-			NotBefore: jwt.NewNumericDate(now.Add(-30 * time.Second)),
+			NotBefore: jwt.NewNumericDate(now.Add(-clockSkew)),
 			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
 		},
 	}

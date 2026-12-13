@@ -1,48 +1,89 @@
 // Package logging wires zap as the structured logging backend while keeping
 // the standard log/slog API at call sites. This lets existing slog.Info/Error
 // calls flow through zap without touching business code, and gives one place
-// to configure level, format and future VictoriaLogs shipping.
+// to configure level, format and output.
 package logging
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/exp/zapslog"
 	"go.uber.org/zap/zapcore"
 )
 
-// Init builds the global logger and installs it as slog's default.
-// env=prod uses JSON on stderr (machine-readable, ready for log shipping);
-// otherwise a human-friendly console encoder is used for local development.
-func Init(env string) (*zap.Logger, error) {
-	level := zapcore.InfoLevel
-	if env == "dev" {
-		level = zapcore.DebugLevel
+// Config is supplied by the config layer. Output accepts "stderr" or a file
+// path; the parent directory is created when a path is given.
+type Config struct {
+	Level  string
+	Format string
+	Output string
+}
+
+// Init builds the global logger from cfg and installs it as slog's default.
+// It returns a cleanup function that callers should defer so a log file is
+// flushed and closed on shutdown.
+func Init(cfg Config) (*zap.Logger, func(), error) {
+	level, err := parseLevel(cfg.Level)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	cfg := zap.NewProductionEncoderConfig()
-	cfg.TimeKey = "time"
-	cfg.EncodeTime = zapcore.ISO8601TimeEncoder
+	encCfg := zap.NewProductionEncoderConfig()
+	encCfg.TimeKey = "time"
+	encCfg.EncodeTime = zapcore.ISO8601TimeEncoder
 
 	var encoder zapcore.Encoder
-	if env == "prod" {
-		encoder = zapcore.NewJSONEncoder(cfg)
-	} else {
-		encoder = zapcore.NewConsoleEncoder(cfg)
+	switch strings.ToLower(cfg.Format) {
+	case "json":
+		encoder = zapcore.NewJSONEncoder(encCfg)
+	case "console":
+		encoder = zapcore.NewConsoleEncoder(encCfg)
+	default:
+		return nil, nil, fmt.Errorf("unsupported log format %q", cfg.Format)
 	}
 
-	core := zapcore.NewCore(
-		encoder,
-		zapcore.Lock(os.Stderr),
-		level,
-	)
+	var sink zapcore.WriteSyncer
+	closeFn := func() {}
+	out := cfg.Output
+	if out == "" || out == "stderr" {
+		sink = zapcore.Lock(os.Stderr)
+	} else {
+		if err := os.MkdirAll(filepath.Dir(out), 0o750); err != nil {
+			return nil, nil, fmt.Errorf("create log directory: %w", err)
+		}
+		f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err != nil {
+			return nil, nil, fmt.Errorf("open log file %s: %w", out, err)
+		}
+		sink = zapcore.Lock(f)
+		closeFn = func() { _ = f.Close() }
+	}
+
+	core := zapcore.NewCore(encoder, sink, level)
 	zapLogger := zap.New(core)
 
-	// Bridge: every slog.* call now goes through zap. Caller info is added by
-	// zapslog (not zap.New/AddCaller) so the PC lands on the slog call site.
-	// NewHandler takes variadic HandlerOptions; passing nil would panic.
+	// Bridge: every slog.* call goes through zap. WithCaller(true) puts the PC
+	// on the original slog call site rather than inside this package.
 	slog.SetDefault(slog.New(zapslog.NewHandler(zapLogger.Core(), zapslog.WithCaller(true))))
-	return zapLogger, nil
+	return zapLogger, closeFn, nil
+}
+
+func parseLevel(s string) (zapcore.Level, error) {
+	switch strings.ToLower(s) {
+	case "debug":
+		return zapcore.DebugLevel, nil
+	case "info":
+		return zapcore.InfoLevel, nil
+	case "warn", "warning":
+		return zapcore.WarnLevel, nil
+	case "error":
+		return zapcore.ErrorLevel, nil
+	default:
+		return zapcore.InfoLevel, fmt.Errorf("unsupported log level %q", s)
+	}
 }
