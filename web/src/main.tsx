@@ -18,6 +18,17 @@ import RequireRole from './components/RequireRole'
 import './styles.css'
 import { I18nProvider, useI18n } from './i18n'
 
+// RequireAuth gates private routes on the current session.
+//
+// Props:
+//   - children: the protected route element(s).
+//
+// Behaviour: while the auth store is loading it renders a localized loading
+// indicator; with no authenticated user it redirects to /login (replace, so
+// the back button cannot return to the protected page); otherwise it renders
+// children unchanged.
+//
+// Side effects: navigation via <Navigate>. Reads auth + i18n contexts.
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
   const { t } = useI18n()
@@ -26,6 +37,15 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// App owns the top-level route table.
+//
+// Routes:
+//   - /login is public; an already-authenticated user is bounced to /fleet.
+//   - /fleet, /dashboard, /tasks, /tasks/:id, /capacity require auth and are
+//     wrapped in Layout; /clusters/new additionally requires the operator role.
+//   - / redirects to /fleet; unknown paths redirect to /.
+//
+// Side effects: navigation via <Navigate>; reads auth context to decide redirects.
 function App() {
   const { user } = useAuth()
   return (
@@ -47,6 +67,13 @@ function App() {
   )
 }
 
+// Mount the React tree into #root.
+//
+// Provider order is deliberate and must not be reordered: ErrorBoundary is
+// outermost so render errors anywhere are contained; I18nProvider must wrap
+// every component that calls useI18n (including Toast/Confirm/Auth providers,
+// which localize their own messages); BrowserRouter provides routing inside it.
+// Side effect: takes over the #root DOM node permanently.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

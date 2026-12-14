@@ -1,5 +1,8 @@
-// Types mirror server/internal/api response structs. Keep names aligned with
-// the Go json tags; do not invent fields the backend does not return.
+// Types mirror server/internal/api response structs and Go json tags.
+// Purpose: one canonical place for wire types so pages and helpers agree on shapes.
+// Keep names aligned with Go json tags; do not invent fields the backend never
+// returns. When Go renames a tag, update it here in the same change.
+// Side effects: none — TypeScript interfaces are erased at build time.
 
 export interface User {
   id: string
