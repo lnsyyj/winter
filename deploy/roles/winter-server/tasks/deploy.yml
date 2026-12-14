@@ -124,6 +124,17 @@
   notify: restart winter-server
   tags: [server]
 
+- name: Render config file (non-sensitive runtime settings, 0640)
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: "{{ winter_server.config_file }}"
+    owner: "{{ winter_server.run_user }}"
+    group: "{{ winter_server.run_user }}"
+    mode: "0640"
+    backup: true
+  notify: restart winter-server
+  tags: [server]
+
 - name: Render systemd unit
   ansible.builtin.template:
     src: winter-server.service.j2

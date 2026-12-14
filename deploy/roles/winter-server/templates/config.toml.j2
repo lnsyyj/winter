@@ -1,0 +1,34 @@
+# {{ ansible_managed | default('managed by ansible') }}
+# Generated file, do not edit by hand; mode 0640, non-sensitive runtime settings.
+# Secrets (DATABASE_URL, JWT_SECRET, ADMIN_PASSWORD) stay in the env file so they
+# remain vault-managed. Precedence: environment > this file > built-in defaults.
+# To change values, edit group_vars/all.yml (winter_server_overrides) and rerun deploy.sh.
+
+LOG_LEVEL = "{{ winter_server.log_level }}"
+LOG_FORMAT = "{{ winter_server.log_format }}"
+LOG_OUTPUT = "{{ winter_server.log_output }}"
+
+APP_ENV = "{{ winter_server.app_env }}"
+LISTEN_ADDR = "{{ winter_server.listen_addr }}:{{ winter_server.port }}"
+ACCESS_TTL = "{{ winter_server.access_ttl }}"
+REFRESH_TTL = "{{ winter_server.refresh_ttl }}"
+JWT_CLOCK_SKEW = "{{ winter_server.jwt_clock_skew }}"
+
+HTTP_READ_HEADER_TIMEOUT = "{{ winter_server.http_read_header_timeout }}"
+HTTP_READ_TIMEOUT = "{{ winter_server.http_read_timeout }}"
+HTTP_WRITE_TIMEOUT = "{{ winter_server.http_write_timeout }}"
+HTTP_IDLE_TIMEOUT = "{{ winter_server.http_idle_timeout }}"
+HTTP_MAX_HEADER_BYTES = "{{ winter_server.http_max_header_bytes }}"
+SHUTDOWN_TIMEOUT = "{{ winter_server.shutdown_timeout }}"
+
+DB_MAX_CONNS = "{{ winter_server.db_max_conns }}"
+DB_MIN_CONNS = "{{ winter_server.db_min_conns }}"
+DB_MAX_CONN_LIFETIME = "{{ winter_server.db_max_conn_lifetime }}"
+DB_MAX_CONN_IDLE_TIME = "{{ winter_server.db_max_conn_idle_time }}"
+
+TASK_LEASE = "{{ winter_server.task_lease }}"
+TASK_MAX_TRIES = "{{ winter_server.task_max_tries }}"
+TASK_BACKOFFS = "{{ winter_server.task_backoffs }}"
+
+DEFAULT_PAGE_SIZE = "{{ winter_server.default_page_size }}"
+MAX_PAGE_SIZE = "{{ winter_server.max_page_size }}"

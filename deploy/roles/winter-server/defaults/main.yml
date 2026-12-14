@@ -10,10 +10,36 @@ winter_server:
   bin_dir: /usr/local/bin
   config_dir: /etc/winter
   env_file: /etc/winter/server.env
+  # Non-sensitive runtime settings. Secrets stay in env_file (vault-managed);
+  # the server merges env > config.toml > built-in defaults.
+  config_file: /etc/winter/config.toml
   listen_addr: 127.0.0.1
   port: 8081                        # keep in sync with nginx.api_upstream
   app_env: prod
   admin_user: admin
+  # Operational settings rendered into config.toml. Keep in sync with the
+  # built-in defaults in server/internal/config/config.go.
+  log_level: info
+  log_format: json
+  log_output: stderr
+  http_read_header_timeout: 5s
+  http_read_timeout: 15s
+  http_write_timeout: 30s
+  http_idle_timeout: 60s
+  http_max_header_bytes: 1048576
+  shutdown_timeout: 10s
+  db_max_conns: 20
+  db_min_conns: 2
+  db_max_conn_lifetime: 1h
+  db_max_conn_idle_time: 15m
+  access_ttl: 15m
+  refresh_ttl: 168h
+  jwt_clock_skew: 30s
+  task_lease: 30s
+  task_max_tries: 5
+  task_backoffs: 1s,5s,30s,2m,10m
+  default_page_size: 20
+  max_page_size: 100
   artifact: winter-server
   bin_subdir: bin
   # Data retention (ADR-32): 180d audit is a hard floor; reconfigure refuses to start below it.

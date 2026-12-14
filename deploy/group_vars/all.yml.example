@@ -13,6 +13,17 @@
 #   postgresql_overrides: {port: 5433}
 #   keepalived_overrides: {vip: 192.168.101.250, interface: ens34}
 #   winter_server_ha_overrides: {database_host: 192.168.101.198, database_endpoint: haproxy}
+#
+# Winter Server runtime settings: the role renders /etc/winter/config.toml from
+# the `winter_server` dict (non-sensitive settings) and /etc/winter/server.env for
+# secrets. The server merges environment > config.toml > built-in defaults.
+# To tune log level, pool sizes, HTTP timeouts, task lease/backoff or pagination,
+# set the corresponding keys in the `winter_server` dict in group_vars/all.yml:
+#   log_level, log_format, log_output, http_*, shutdown_timeout,
+#   db_max_conns/db_min_conns/db_max_conn_lifetime/db_max_conn_idle_time,
+#   access_ttl/refresh_ttl/jwt_clock_skew, task_lease/task_max_tries/task_backoffs,
+#   default_page_size/max_page_size
+# Defaults live in roles/winter-server/defaults/main.yml and mirror the Go binary.
 
 
 site:
