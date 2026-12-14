@@ -1,5 +1,7 @@
 //go:build integration
 
+// Package task 的数据库集成测试：验证并发派单（SKIP LOCKED）与租约生命周期。
+// 这些测试需要真实 PostgreSQL；通过环境变量提供 DSN，未配置时跳过（不阻塞纯单测）。
 package task
 
 import (
@@ -18,6 +20,11 @@ import (
 // 用于验证必须连真实 PostgreSQL 才能确认的队列语义（TC-40）。
 // 默认 go test ./... 不依赖数据库。
 
+// integrationPool 建立集成测试用的数据库连接池。
+//
+// 参数：t —— 测试句柄；环境变量未提供 DSN 时调用 t.Skip 跳过本测试。
+// 返回值：已 Ping 通的 *pgxpool.Pool；由 t.Cleanup 注册关闭，测试结束后自动释放。
+// 副作用：建立真实数据库连接；不执行迁移，测试假定 schema 已就绪。
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("WINTER_TEST_DSN")
@@ -37,6 +44,16 @@ func integrationPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+// insertPending 向 tasks 表插入一条 PENDING 测试任务。
+//
+// 参数：
+//   - t：测试句柄，用于报错。
+//   - ctx：数据库操作上下文。
+//   - pool：测试库连接池。
+//   - prefix：用于生成唯一 idempotency_key 的前缀，避免多条测试数据互相冲突。
+//
+// 返回值：新插入任务的 UUID 字符串。
+// 副作用：写测试库 tasks 表；不清理，由测试用例在 t.Cleanup 中统一处理。
 func insertPending(t *testing.T, ctx context.Context, pool *pgxpool.Pool, prefix string) string {
 	t.Helper()
 	key := prefix + "-" + uuid.NewString()
@@ -50,6 +67,11 @@ func insertPending(t *testing.T, ctx context.Context, pool *pgxpool.Pool, prefix
 	return id
 }
 
+// taskState 读取指定任务的当前状态快照。
+//
+// 参数：t（测试句柄）、ctx、pool（测试库）、id（任务 UUID 字符串）。
+// 返回值：status（状态字符串）、attemptCount（已尝试次数）、nextRetryAt（下次可重试时间）。
+// 副作用：只读查询，不修改数据。
 func taskState(t *testing.T, ctx context.Context, pool *pgxpool.Pool, id string) (string, int, time.Time) {
 	t.Helper()
 	var status string
@@ -64,6 +86,8 @@ func taskState(t *testing.T, ctx context.Context, pool *pgxpool.Pool, id string)
 }
 
 // TestQueueConcurrentClaim 对应 TC-40「两个 Server 副本同时派单，同一任务不会被派两次」。
+// TestQueueConcurrentClaim 验证多 goroutine 并发 Claim 时同一任务只被领取一次
+// （SKIP LOCKED 的核心保证），防止重复派发造成重复执行副作用。
 func TestQueueConcurrentClaim(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
@@ -115,6 +139,8 @@ func TestQueueConcurrentClaim(t *testing.T) {
 }
 
 // TestQueueLeaseLifecycle 覆盖租约、续租、回收退避、死信与完成（ADR-36 §4）。
+// TestQueueLeaseLifecycle 验证租约完整生命周期：Claim 上锁 → Renew 续租 →
+// Finish 进终态，以及过期任务被 ReclaimExpired 正确回收（含 owner 变更后拒绝旧回报）。
 func TestQueueLeaseLifecycle(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()

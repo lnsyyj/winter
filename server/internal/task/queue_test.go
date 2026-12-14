@@ -1,3 +1,5 @@
+// Package task 的纯逻辑单测（不依赖数据库）：退避序列、尝试上限与幂等键、类型白名单。
+// 这些测试锁定 ADR-36 的策略常量，防止配置化改造时默认值悄然漂移。
 package task
 
 import (
@@ -5,6 +7,7 @@ import (
 	"time"
 )
 
+// TestBackoffDelay 表驱动验证退避取值：1-based 索引、越界封顶到最后一档、<1 归一到首档。
 func TestBackoffDelay(t *testing.T) {
 	cases := []struct {
 		attempt int
@@ -27,6 +30,8 @@ func TestBackoffDelay(t *testing.T) {
 	}
 }
 
+// TestMaxAttemptsMatchesBackoffSteps 守住一个一致性约束：默认最大尝试次数必须与
+// 退避序列长度匹配，否则「达到上限」与「退避用尽」会错位，导致重试次数不符合 ADR-36。
 func TestMaxAttemptsMatchesBackoffSteps(t *testing.T) {
 	// 改死信上限时必须同步改退避序列，否则第 N 次重试会用到未定义的档位
 	if MaxAttempts != len(backoffSteps) {
@@ -34,6 +39,8 @@ func TestMaxAttemptsMatchesBackoffSteps(t *testing.T) {
 	}
 }
 
+// TestIdempotencyKey 验证幂等键的确定性与消歧能力：参数 map 顺序不同应得到相同键，
+// 不同 cluster/type/params 应得到不同键，且 0 字节分隔能区分易混淆的拼接。
 func TestIdempotencyKey(t *testing.T) {
 	k1 := IdempotencyKey("cluster-1", "pool.create", map[string]any{"b": 2, "a": 1})
 	k2 := IdempotencyKey("cluster-1", "pool.create", map[string]any{"a": 1, "b": 2})
@@ -67,6 +74,8 @@ func TestIdempotencyKey(t *testing.T) {
 	}
 }
 
+// TestValidateType 验证任务类型白名单：AllowedTypes 内的类型放行，未知类型被拒绝，
+// 防止提交无端到端执行路径的任务。
 func TestValidateType(t *testing.T) {
 	cases := []struct {
 		taskType string
