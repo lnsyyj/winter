@@ -20,6 +20,7 @@
 10. **改动文档时同步更新 `docs/README.md` 索引**；改动架构时留 ADR。
 11. **每次 commit 之前都要检查并按需修改 `.gitignore`**（§2.5）：`git status` 里出现任何不该入库的文件类型，先补忽略规则再 `git add`，绝不让日志、缓存、备份、密钥、生成物混进仓库。
 12. **Ansible 内容全英文**（§4.4）：`deploy/` 下所有人类可读文本一律英文；变量名、Jinja 表达式、命令、路径、tag、ADR 引用不变。
+13. **部署与测试一律按正规生产流程**（§2.4 / §4.6）：所有部署、真机试验、配置变更必须通过 `deploy.sh` 与 Ansible role 完成，禁止手工临时手段——不得用 systemd override、手工 `chown`/`chmod` 造配置、直接覆盖运行文件、临时脚本或一次性命令绕过框架。配置改动先改 role 模板/defaults 与 `group_vars/all.yml`，再用 `deploy.sh` 重收敛；以幂等（`changed=0`）与完整验收为通过标准。
 13. **代码内日志与错误输出全英文**（§4.1，硬性）：slog/fmt.Errorf/fail/throw/console 等日志、错误、异常提示一律英文并配注释；Markdown 文档与 UI 展示文案可用中文。
 
 ---
