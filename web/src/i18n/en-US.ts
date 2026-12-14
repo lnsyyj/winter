@@ -1,3 +1,8 @@
+// English translation dictionary.
+//
+// Must mirror the key set of zh-CN.ts (the source of truth for TranslationKey).
+// Values may contain {name} placeholders interpolated by i18n/index.interpolate.
+// Side effects: none — plain data object.
 // English UI strings. `satisfies Dict` forces every key in zh-CN to exist here,
 // so adding a Chinese key without an English translation fails typecheck.
 // Error/validation messages stay in English per AGENTS.md §4.1.

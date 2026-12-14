@@ -1,3 +1,11 @@
+// Simplified-Chinese translation dictionary — the SOURCE OF TRUTH for keys.
+//
+// `TranslationKey` is derived from this object's keys, so every t(...) call in
+// the app is compile-checked: adding/removing a key here updates the accepted
+// key set everywhere. en-US.ts must mirror the same key set.
+//
+// Values may contain {name} placeholders interpolated at runtime by i18n/index.
+// Side effects: none — plain data object.
 // Chinese UI strings. This is the type source: en-US must satisfy the same
 // key structure, so a missing translation fails TypeScript compilation.
 export const zhCN = {

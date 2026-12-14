@@ -1,3 +1,10 @@
+// Fleet page: browsable cluster list with polling-friendly reload.
+//
+// Data: useRequest fetches the cluster page from the API; exposes reload() so
+// the user (or a timed refresh) can re-fetch without remounting. Reads the
+// cluster store only for the current selection; server remains the data source.
+//
+// Side effects: GET /clusters on mount and on reload; renders badges per health.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clusterApi } from '../api/resources'

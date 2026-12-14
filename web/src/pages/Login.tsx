@@ -1,3 +1,11 @@
+// Login page: username/password form that delegates to the auth store.
+//
+// Behaviour: on submit, calls signIn (which sets HttpOnly cookies); on success
+// navigates to /fleet with replace so the back button cannot return to login.
+// While busy the button is disabled; errors show the server message when an
+// ApiFailure is thrown, otherwise a localized generic fallback.
+//
+// Side effects: network request via auth store; navigation. Reads/writes local form state.
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../stores/auth'
@@ -13,6 +21,10 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // submit handles the form event: prevents default, clears prior errors,
+  // awaits signIn, then navigates to /fleet. On failure it shows the API message
+  // or a localized fallback; finally re-enables the button.
+  // Side effects: network request, navigation, local state updates.
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')

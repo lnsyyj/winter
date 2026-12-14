@@ -1,3 +1,10 @@
+// Task detail page: shows one task's params, status, attempt count and error.
+//
+// Data: useRequest keyed on the :id route param; the id comes from useParams and
+// is passed unchanged (already URL-encoded by the resource helper). Shows loading
+// state while fetching and ErrorBox with trace id on failure.
+//
+// Side effects: one GET /tasks/:id per id change; no local mutation.
 import { Link, useParams } from 'react-router-dom'
 import { taskApi } from '../api/resources'
 import { ErrorBox, fmtTime, StatusBadge } from '../components/ui'

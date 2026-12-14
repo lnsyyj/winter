@@ -1,3 +1,9 @@
+// Capacity page (extension smoke test): read-only view built purely by reusing
+// ClusterContext and shared ui components — no new API method, type or store.
+//
+// Data: derives capability counts from the clusters already loaded by the
+// cluster store; respects the current cluster selection. No fetching of its own.
+// Side effects: none (renders derived data only).
 import { useCluster } from '../stores/cluster'
 import { Badge, HealthBadge } from '../components/ui'
 import { useI18n } from '../i18n'

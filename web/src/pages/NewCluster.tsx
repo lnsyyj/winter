@@ -1,3 +1,11 @@
+// New-cluster page: multi-step wizard that submits a cluster.create task.
+//
+// Steps: basic info -> mode/capability -> confirmation. Local form state only;
+// nothing is created until the final step submits an async task via the API
+// (server returns 202 + task_id; the actual bootstrap is done by an Agent).
+//
+// Validation: name length, UUID format for fsid/az_id, matching ADR/server rules.
+// Side effects: POST /clusters on submit; navigation/notification on success.
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { clusterApi } from '../api/resources'
@@ -6,8 +14,11 @@ import type { ClusterCapability } from '../types/api'
 import { useI18n } from '../i18n'
 import type { TranslationKey } from '../i18n/zh-CN'
 
+// UUID_RE validates optional fsid/az_id inputs (UUID v1-5) before submission,
+// matching the server-side validation to avoid a wasted round trip.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+// STEPS are the wizard step labels; keys are compile-checked against the dictionary.
 const STEPS: TranslationKey[] = ['new.step.basic', 'new.step.mode', 'new.step.confirm']
 
 export default function NewCluster() {

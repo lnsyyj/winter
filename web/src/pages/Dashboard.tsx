@@ -1,3 +1,10 @@
+// Dashboard page: top-line counters (clusters, tasks, queue depth).
+//
+// Data: one useRequest that fires three API calls in parallel via Promise.all
+// (cluster list, task list, queue stats) and folds them into one view model.
+// deps=[] means it fetches once on mount; use the shared ErrorBox on failure.
+//
+// Side effects: three GET requests on mount; renders links to task/queue pages.
 import { Link } from 'react-router-dom'
 import { clusterApi, systemApi, taskApi } from '../api/resources'
 import { ErrorBox } from '../components/ui'

@@ -1,3 +1,10 @@
+// Tasks page: paginated task list with status filter and manual refresh.
+//
+// Data: useRequest keyed on page/status filters; changing a filter changes deps
+// and triggers a re-fetch. reload() re-runs the current query. Error paths show
+// the server trace id for support lookups.
+//
+// Side effects: GET /tasks on mount/filter change/reload; navigation to task detail.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { taskApi } from '../api/resources'
