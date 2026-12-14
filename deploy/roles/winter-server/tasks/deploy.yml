@@ -166,6 +166,7 @@
     name: policycoreutils-python-utils
     state: present
     disablerepo: "pgdg*"
+  when: ansible_selinux is defined and ansible_selinux.status == 'enabled'
   tags: [server]
 
 - name: Label the Server port as http_port_t under SELinux
@@ -184,6 +185,7 @@
     executable: /bin/bash
   register: server_seport
   changed_when: server_seport.stdout is not search('already-labeled')
+  when: ansible_selinux is defined and ansible_selinux.status == 'enabled'
   tags: [server]
 
 - name: Wait for /healthz
