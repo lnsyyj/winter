@@ -1,5 +1,12 @@
+// Toast notification store: pushes transient success/error/info messages.
+//
+// Design: ToastProvider renders the toast stack; useToast() returns helpers to
+// enqueue messages. Body text passed in is already localized by callers.
+//
+// Side effects: renders a toast container; manages local state.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
+// ToastKind selects the visual style of a toast.
 type ToastKind = 'success' | 'error' | 'info'
 type ToastItem = { id: number; kind: ToastKind; message: string }
 
@@ -11,6 +18,9 @@ type ToastApi = {
 
 const ToastContext = createContext<ToastApi | null>(null)
 
+// ToastProvider owns the toast list and exposes success/error/info helpers.
+// Props: children — app tree that may call useToast().
+// Side effects: renders toast UI; each toast auto-dismisses via timer.
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
 
@@ -44,6 +54,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// useToast returns the toast API; throws outside ToastProvider.
+// Returns: ToastApi with success/error/info(message) helpers.
+// Side effects: none.
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext)
   if (!ctx) throw new Error('useToast must be used within ToastProvider')

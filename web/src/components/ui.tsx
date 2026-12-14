@@ -1,10 +1,22 @@
+// Small presentational components shared across pages: badges, bars, error boxes.
+//
+// All are pure render helpers (no data fetching); HealthBadge/StatusBadge map
+// backend enum strings to visual styles so pages don't duplicate that logic.
+//
+// Side effects: none, except ErrorBox's copy-to-clipboard on explicit click.
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
+// Badge renders a colored label. Props: kind (style variant), children (label).
+// Returns: styled span. Side effects: none.
 export function Badge({ kind, children }: { kind: 'ok' | 'warn' | 'danger' | 'info' | 'gray'; children: ReactNode }) {
   return <span className={`badge b-${kind}`}>{children}</span>
 }
 
+// Bar renders a progress bar for a percentage value.
+// Props: value (0-100; values outside are clamped for display only).
+// Style: >=90 danger, >=85 warn. Returns: div with title tooltip.
+// Side effects: none. Note: the raw value is shown in the tooltip, not the clamped one.
 export function Bar({ value }: { value: number }) {
   const kind = value >= 90 ? 'danger' : value >= 85 ? 'warn' : ''
   return (
@@ -14,6 +26,10 @@ export function Bar({ value }: { value: number }) {
   )
 }
 
+// HealthBadge maps a Ceph HEALTH_* string to a colored Badge.
+// Props: health (backend health value). HEALTH_OK/WARN/ERR get semantic colors;
+//   anything else (including empty) shows gray with a localized "unknown" label.
+// Side effects: none. Returns: Badge element.
 export function HealthBadge({ health }: { health: string }) {
   const { t } = useI18n()
   if (health === 'HEALTH_OK') return <Badge kind="ok">HEALTH_OK</Badge>
@@ -22,6 +38,10 @@ export function HealthBadge({ health }: { health: string }) {
   return <Badge kind="gray">{health || t('common.unknown')}</Badge>
 }
 
+// StatusBadge maps a task status to a colored Badge.
+// Props: status (PENDING/RUNNING/RETRYING/SUCCEEDED/FAILED/CANCELED/DEAD_LETTER).
+//   Unknown values fall back to gray rather than throwing.
+// Side effects: none. Returns: Badge element.
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'gray'> = {
     PENDING: 'gray', RUNNING: 'info', RETRYING: 'warn', SUCCEEDED: 'ok',
@@ -30,6 +50,10 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge kind={map[status] ?? 'gray'}>{status}</Badge>
 }
 
+// ErrorBox renders a load-failure message plus an optional audit trace id.
+// Props: message (server error text), traceId (optional; when present it is
+//   clickable and copied to the clipboard for support lookups).
+// Side effects: clipboard write on explicit click only. Returns: div.
 export function ErrorBox({ message, traceId }: { message: string; traceId?: string }) {
   const { t } = useI18n()
   const copy = () => {
@@ -56,6 +80,10 @@ export function ErrorBox({ message, traceId }: { message: string; traceId?: stri
   )
 }
 
+// fmtTime formats an ISO timestamp for compact display.
+// Parameter: v (ISO string or null). Returns: '—' for null, the original string
+//   when invalid, otherwise a zh-CN localized MM/DD HH:mm form (fixed locale by design).
+// Side effects: none.
 export function fmtTime(v: string | null): string {
   if (!v) return '—'
   const d = new Date(v)

@@ -1,6 +1,17 @@
+// Confirmation-dialog store: lets any component ask the user yes/no via a promise.
+//
+// Design: ConfirmProvider renders a single modal; useConfirm() returns an async
+// function that resolves true/false when the user answers. This avoids scattering
+// window.confirm calls and keeps the UI consistent and localizable.
+//
+// Side effects: renders a modal; manages local state only.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
+// ConfirmOptions configures one dialog.
+//   - title/message: localized text (callers pass t(...) results).
+//   - confirmText: optional custom confirm label.
+//   - danger: styles the confirm button as destructive when true.
 type ConfirmOptions = {
   title: string
   message: string
@@ -12,6 +23,10 @@ type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>
 
 const ConfirmContext = createContext<ConfirmFn | null>(null)
 
+// ConfirmProvider owns the dialog state and exposes the confirm function.
+// Props: children — app tree that may call useConfirm().
+// Side effects: renders a modal when a confirmation is pending.
+// Note: must be inside I18nProvider — buttons are localized.
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const [options, setOptions] = useState<ConfirmOptions | null>(null)
@@ -57,6 +72,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// useConfirm returns the async confirm function; throws outside ConfirmProvider.
+// Returns: ConfirmFn — call with ConfirmOptions, await a boolean answer.
+// Side effects: none.
 export function useConfirm(): ConfirmFn {
   const ctx = useContext(ConfirmContext)
   if (!ctx) throw new Error('useConfirm must be used within ConfirmProvider')

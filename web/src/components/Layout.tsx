@@ -6,6 +6,8 @@ import type { TranslationKey } from '../i18n/zh-CN'
 
 // Keep nav destinations in one place; labels are resolved through i18n so a
 // locale switch updates titles and the active crumb together.
+// NAV: grouped route definitions with TranslationKey labels (compile-checked).
+// TITLES: maps pathname -> translation key for the breadcrumb title.
 const NAV: { group: TranslationKey; items: { to: string; label: TranslationKey; icon: string }[] }[] = [
   {
     group: 'nav.group.global',
@@ -32,6 +34,11 @@ const TITLES: Record<string, TranslationKey> = {
   '/tasks': 'nav.tasks',
 }
 
+// Layout is the authenticated app shell: sidebar navigation + topbar + <Outlet/>.
+//
+// Side effects: reads auth/cluster/i18n stores; locale and cluster selectors
+// write through to those stores (which persist to localStorage); signOut clears
+// the session. No data fetching happens here — the cluster store owns that.
 export default function Layout() {
   const { user, signOut } = useAuth()
   const { clusters, currentClusterId, setCurrentClusterId } = useCluster()
