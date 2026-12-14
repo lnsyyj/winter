@@ -27,8 +27,11 @@ export default function Fleet() {
   const warn = items.filter((c) => c.health === 'HEALTH_WARN').length
   const err = items.filter((c) => c.health === 'HEALTH_ERR').length
 
+  // Render: heading with refresh/new buttons, error box, 4 summary cards,
+  // then a filterable table. Filters change deps -> automatic re-fetch.
   return (
     <div>
+      {/* 页头：刷新按钮(new) 与新建集群入口(受 RequireRole 保护，viewer 看不到) */}
       <div className="page-head">
         <div>
           <div className="page-title">{t('fleet.title')}</div>
@@ -40,8 +43,10 @@ export default function Fleet() {
         </div>
       </div>
 
+      {/* 失败态：统一错误框，成功时不渲染 */}
       {error && <ErrorBox message={error} traceId={traceId} />}
 
+      {/* 概览四卡：总数 / 健康分布(OK/WARN/ERR) / capability 种类数 / 漂移数，均由当前页数据即时派生 */}
       <div className="grid g4" style={{ marginBottom: 16 }}>
         <div className="card stat">
           <div className="stat-label">{t('fleet.total')}</div>
@@ -65,16 +70,19 @@ export default function Fleet() {
         </div>
       </div>
 
+      {/* 主表卡片：表头含 capability/health 两个过滤下拉框 */}
       <div className="card">
         <div className="card-head">
           <div className="card-title">{t('fleet.title')}</div>
           <div style={{ display: 'flex', gap: 8 }}>
+            {/* capability 过滤：空值表示全部；变更触发重新请求 */}
             <select className="select" style={{ width: 150 }} value={capability} onChange={(e) => setCapability(e.target.value)}>
               <option value="">{t('fleet.allCapability')}</option>
               <option value="RBD">{t('fleet.cap.rbd')}</option>
               <option value="RGW">{t('fleet.cap.rgw')}</option>
               <option value="CephFS">{t('fleet.cap.cephfs')}</option>
             </select>
+            {/* health 过滤：HEALTH_OK/WARN/ERR；与 capability 组合生效 */}
             <select className="select" style={{ width: 150 }} value={health} onChange={(e) => setHealth(e.target.value)}>
               <option value="">{t('fleet.allHealth')}</option>
               <option value="HEALTH_OK">HEALTH_OK</option>
@@ -83,6 +91,7 @@ export default function Fleet() {
             </select>
           </div>
         </div>
+        {/* 三态渲染：加载中 → 空列表 → 数据表。空态用独立文案而非空白 */}
         {loading ? (
           <div className="loading">{t('common.loading')}</div>
         ) : items.length === 0 ? (
@@ -93,6 +102,8 @@ export default function Fleet() {
               <tr><th>{t('fleet.col.name')}</th><th>{t('fleet.col.fsid')}</th><th>{t('fleet.col.capability')}</th><th>{t('fleet.col.health')}</th><th>{t('fleet.col.version')}</th><th>{t('fleet.col.drift')}</th><th>{t('fleet.col.lastSync')}</th></tr>
             </thead>
             <tbody>
+              {/* 每行一个集群：ID 用等宽小字附在名称下；健康/漂移用 Badge，
+                  最后同步时间经 fmtTime 格式化（NULL → '—'）。 */}
               {items.map((c) => (
                 <tr key={c.id}>
                   <td><b>{c.name}</b><div className="sub mono">{c.id}</div></td>

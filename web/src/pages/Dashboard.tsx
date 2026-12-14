@@ -29,14 +29,17 @@ export default function Dashboard() {
   const queue = data?.queue ?? null
 
   const cards = [
-    { label: t('dash.clusters'), value: clusters ?? '—', foot: t('dash.clustersFoot'), to: '/fleet' },
-    { label: t('dash.tasks'), value: tasks ?? '—', foot: t('dash.tasksFoot'), to: '/tasks' },
-    { label: t('dash.queue'), value: queue?.depth ?? '—', foot: 'PENDING/RUNNING', to: '/tasks' },
-    { label: t('dash.oldest'), value: queue ? `${queue.oldest_task_age_seconds}s` : '—', foot: t('dash.oldestFoot'), to: '/tasks' },
+    { label: t('dash.clusters'), value: clusters ?? '—', foot: t('dash.clustersFoot'), to: '/fleet' }, // 集群总数 → 舰队页
+    { label: t('dash.tasks'), value: tasks ?? '—', foot: t('dash.tasksFoot'), to: '/tasks' }, // 任务总数 → 任务页
+    { label: t('dash.queue'), value: queue?.depth ?? '—', foot: 'PENDING/RUNNING', to: '/tasks' }, // 队列深度 → 任务页
+    { label: t('dash.oldest'), value: queue ? `${queue.oldest_task_age_seconds}s` : '—', foot: t('dash.oldestFoot'), to: '/tasks' }, // 最早待办年龄 → 任务页
   ]
 
+  // Render: page heading, then error box (if any), then the 4 metric cards,
+  // then an ownership/legend note. Each card is a Link to its detail page.
   return (
     <div>
+      {/* 页头：标题与说明，均走 i18n */}
       <div className="page-head">
         <div>
           <div className="page-title">{t('dash.title')}</div>
@@ -44,8 +47,10 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* 失败态：有错误时显示统一错误框（含 trace id 供排查），成功时隐藏 */}
       {error && <ErrorBox message={error} traceId={traceId} />}
 
+      {/* 四个统计卡片：值为 null 时显示 '—'，整卡可点击跳转到对应页面 */}
       <div className="grid g4">
         {cards.map((c) => (
           <Link key={c.label} to={c.to} className="card stat" style={{ cursor: 'pointer' }}>
@@ -56,6 +61,7 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {/* 归属说明卡：解释各指标对应哪个后端接口，纯静态文案 */}
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-body" style={{ padding: 18 }}>
           <div style={{ fontWeight: 600, marginBottom: 12 }}>{t('dash.ownership')}</div>

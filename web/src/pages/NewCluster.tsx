@@ -32,6 +32,10 @@ export default function NewCluster() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // validateStep validates the CURRENT step before advancing/submitting.
+  // Step 0: name required and <=128 chars; Step 1: optional fsid/az_id must be
+  // valid UUIDs. Returns false and sets a localized error on failure.
+  // Side effect: updates error state. Pure otherwise.
   const validateStep = (): boolean => {
     setError('')
     if (step === 0) {
@@ -45,11 +49,17 @@ export default function NewCluster() {
     return true
   }
 
+  // next: validates the current step then advances, clamped to the last step.
+  // Side effect: updates step state (no navigation, no network).
   const next = () => {
     if (!validateStep()) return
     setStep((s) => Math.min(s + 1, STEPS.length - 1))
   }
 
+  // submit: validates, then POSTs cluster.create as an async work order.
+  // On success navigates to the resulting task (replace, so back cannot resubmit);
+  // the actual cluster bootstrap is performed later by an Agent.
+  // Side effects: network POST + navigation; busy flag disables double-submit.
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!validateStep()) return
@@ -87,6 +97,7 @@ export default function NewCluster() {
         </div>
         <div className="card-body">
           <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+            {/* 步骤条：当前步蓝色、已完成绿色、未到灰色——纯视觉状态，无交互 */}
             {STEPS.map((stepKey, i) => (
               <div
                 key={stepKey}
@@ -104,6 +115,7 @@ export default function NewCluster() {
           {error && <div className="error-box">{error}</div>}
 
           <form onSubmit={submit}>
+            {/* 步骤 1：集群名称（必填、maxLength=128 与服务端校验一致） */}
             {step === 0 && (
               <>
                 <div className="field">
@@ -124,6 +136,7 @@ export default function NewCluster() {
               </>
             )}
 
+            {/* 步骤 2：capability 下拉 + 可选 fsid/az_id（提交前由 UUID_RE 校验） */}
             {step === 1 && (
               <>
                 <div className="field">
@@ -164,6 +177,7 @@ export default function NewCluster() {
               </>
             )}
 
+            {/* 步骤 3：确认表——展示即将提交的参数；空 fsid/az_id 显示"自动生成/未绑定" */}
             {step === 2 && (
               <>
                 <table>
@@ -182,6 +196,7 @@ export default function NewCluster() {
             )}
 
             <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
+              {/* 导航按钮：上一步(仅 step>0) / 下一步(校验后) / 提交(末步, busy 时禁用) / 取消(返回舰队页) */}
               {step > 0 && (
                 <button type="button" className="btn" onClick={() => { setError(''); setStep((s) => s - 1) }}>
                   {t('new.prev')}

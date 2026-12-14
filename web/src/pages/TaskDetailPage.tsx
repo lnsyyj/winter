@@ -19,6 +19,8 @@ export default function TaskDetailPage() {
     [id],
   )
 
+  // 三态早退：加载中 → 加载失败(带 trace id 与返回按钮) → 无数据(null)。
+  // 这样主渲染路径只处理成功态，避免层层嵌套条件。
   if (loading) return <div className="loading">{t('common.loading')}</div>
   if (error) return <><div className="page-head"><div className="page-title">{t('taskDetail.title')}</div></div><ErrorBox message={error} traceId={traceId} /><Link to="/tasks" className="btn">{t('taskDetail.back')}</Link></>
   if (!task) return null
@@ -33,6 +35,7 @@ export default function TaskDetailPage() {
         <Link to="/tasks" className="btn">{t('taskDetail.back')}</Link>
       </div>
 
+      {/* 四个指标卡：状态徽章 / 尝试次数 / 类型 / 下次重试时间 */}
       <div className="grid g4" style={{ marginBottom: 16 }}>
         <div className="card stat">
           <div className="stat-label">{t('taskDetail.status')}</div>
@@ -52,6 +55,7 @@ export default function TaskDetailPage() {
         </div>
       </div>
 
+      {/* 两栏：左=基本信息表(含租约 owner 与条件显示的错误字段)，右=参数原文 */}
       <div className="grid g2">
         <div className="card">
           <div className="card-head"><div className="card-title">{t('taskDetail.basic')}</div></div>

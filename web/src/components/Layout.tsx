@@ -48,6 +48,7 @@ export default function Layout() {
 
   return (
     <div className="app">
+      {/* 侧边栏：Logo + 分组导航(NavLink 自动高亮当前路由) + 页脚 */}
       <aside className="sidebar">
         <div className="logo">
           <div className="logo-mark">W</div>
@@ -56,6 +57,7 @@ export default function Layout() {
             <div style={{ fontSize: 10, color: '#64748b' }}>{t('shell.tagline')}</div>
           </div>
         </div>
+        {/* 导航项来自 NAV 常量，标签走 i18n；NavLink 的 isActive 决定高亮样式 */}
         <nav className="nav">
           {NAV.map((g) => (
             <div className="nav-group" key={g.group}>
@@ -78,10 +80,13 @@ export default function Layout() {
         </div>
       </aside>
 
+      {/* 主区：顶栏 + <Outlet/>(由路由决定渲染哪个页面) */}
       <div className="main">
+        {/* 顶栏：面包屑(当前页标题) + 语言切换 + 集群选择 + 用户/登出 */}
         <header className="topbar">
           <div className="crumb">{t('shell.console')} / <b>{title}</b></div>
           <div className="top-right">
+            {/* 语言切换：写入 i18n store，触发全站文案重渲染 */}
             <select
               className="select"
               style={{ width: 78, padding: '5px 6px' }}
@@ -93,6 +98,7 @@ export default function Layout() {
               <option value="en-US">English</option>
             </select>
             <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('shell.currentCluster')}</span>
+            {/* 集群选择：写入 cluster store（含 localStorage 持久化）；空值=全部集群 */}
             <select
               className="select"
               style={{ width: 180, padding: '5px 9px' }}
@@ -112,6 +118,7 @@ export default function Layout() {
             <button className="btn btn-sm" onClick={() => { void signOut() }}>{t('shell.signOut')}</button>
           </div>
         </header>
+        {/* 路由内容出口：具体页面由此挂载 */}
         <main className="content">
           <Outlet />
         </main>
