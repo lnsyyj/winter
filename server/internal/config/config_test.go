@@ -1,3 +1,9 @@
+// Package config 的单元测试与三级优先级回归测试。
+//
+// 测试隔离策略：所有环境变量通过 t.Setenv 设置并在用例结束后自动恢复；
+// 配置文件统一写入 t.TempDir（每个用例独立目录），避免污染真实的 /etc/winter/config.toml。
+// 每个用例先用 clearConfigEnv 把所有受管键置空，再只设置本用例关心的键，
+// 保证用例之间互不影响、可任意顺序执行。
 package config
 
 import (
@@ -9,6 +15,9 @@ import (
 	"time"
 )
 
+// managedEnvKeys 是 config 包读取的全部环境变量键名。
+// 用途：clearConfigEnv 用它批量清空，确保每个用例从「所有键都未设置」的干净状态开始。
+// 新增配置项时必须同步把新键加入此列表，否则用例间会互相泄漏环境变量。
 var managedEnvKeys = []string{
 	"DATABASE_URL", "AUDIT_DATABASE_URL", "JWT_SECRET", "LISTEN_ADDR",
 	"ADMIN_USER", "ADMIN_PASSWORD", "APP_ENV", "ACCESS_TTL", "REFRESH_TTL", "JWT_CLOCK_SKEW",
@@ -20,6 +29,9 @@ var managedEnvKeys = []string{
 	"DEFAULT_PAGE_SIZE", "MAX_PAGE_SIZE",
 }
 
+// TestLoad 验证 Load 的核心契约（表驱动）：必填项缺失、JWT 过短、默认值正确、
+// 全量覆盖生效、非法 TTL 拒绝启动。每个子用例只设置自己的环境变量，
+// 用 managedEnvKeys 清空其余键以保证隔离。
 func TestLoad(t *testing.T) {
 	secret := strings.Repeat("s", 32)
 	cases := []struct {
@@ -114,6 +126,8 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+// TestDurationEnv 表驱动验证时长解析的两种语法：空值取默认、纯秒数、"Go duration"
+// 以及非法输入报错。这锁住了 duration 的向后兼容行为（纯整数=秒）。
 func TestDurationEnv(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -147,6 +161,15 @@ func TestDurationEnv(t *testing.T) {
 	}
 }
 
+// writeConfigFile 在 t.TempDir 下写入一个临时 TOML 配置文件并返回其绝对路径。
+//
+// 参数：
+//   - t：测试句柄，用于失败时报错并申请临时目录。
+//   - content：文件正文（TOML 格式）；测试按用例自行拼装。
+//
+// 返回值：临时文件路径，配合 t.Setenv(configPathEnv, path) 让 Load 读取它。
+// 副作用：写临时文件；目录由 t.TempDir 管理，测试结束后自动清理，无需手动删除。
+// 权限设为 0600，模拟生产配置文件的保密要求。
 func writeConfigFile(t *testing.T, content string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "config.toml")
@@ -156,6 +179,13 @@ func writeConfigFile(t *testing.T, content string) string {
 	return p
 }
 
+// clearConfigEnv 把所有受管环境变量与 WINTER_CONFIG 置空，建立干净的测试起点。
+//
+// 参数：t —— 测试句柄；内部用 t.Setenv 注册清理，测试结束后自动恢复原值。
+// 返回值：无。
+// 副作用：仅修改当前测试进程的环境变量，不触碰文件系统与真实配置文件；
+//
+//	Go 会禁止在并行测试（t.Parallel）中使用 t.Setenv，故本包用例均串行执行。
 func clearConfigEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range managedEnvKeys {
@@ -164,6 +194,12 @@ func clearConfigEnv(t *testing.T) {
 	t.Setenv(configPathEnv, "")
 }
 
+// TestConfigFileAndPrecedence 验证「配置文件供值、环境变量覆盖、文件缺失回退、
+// 文件损坏拒绝启动」四个三级优先级核心场景。
+//
+// 每个子用例先 clearConfigEnv 建立干净状态，再用 writeConfigFile 提供独立的临时配置，
+// 通过 t.Setenv 注入需要覆盖的环境变量。这样既覆盖 happy path 也覆盖 fail-fast 路径，
+// 是「配置文件模式」的行为契约测试。
 func TestConfigFileAndPrecedence(t *testing.T) {
 	secret := strings.Repeat("s", 32)
 	fileContent := fmt.Sprintf(`LISTEN_ADDR = "0.0.0.0:9000"
@@ -233,6 +269,11 @@ ADMIN_USER = "fileadmin"
 	})
 }
 
+// TestPoolConfigPrecedence 专门验证连接池四项参数（DB_MAX_CONNS/DB_MIN_CONNS/
+// DB_MAX_CONN_LIFETIME/DB_MAX_CONN_IDLE_TIME）的默认值、配置文件供值、环境变量覆盖，
+// 以及无效值（非数字、越界）必须在启动时被拒绝。
+//
+// 这些参数是 ADR-37 的关键容量约束，回归测试防止改动解析逻辑时静默改变池大小。
 func TestPoolConfigPrecedence(t *testing.T) {
 	secret := strings.Repeat("s", 32)
 	base := fmt.Sprintf("DATABASE_URL = \"postgres://x\"\nJWT_SECRET = \"%s\"\n", secret)
@@ -306,6 +347,10 @@ DB_MAX_CONN_IDLE_TIME = "5m"
 	})
 }
 
+// TestOperationalConfig 验证日志、HTTP 超时、任务队列、分页等运维参数的三级优先级：
+// 默认值与旧硬编码一致、配置文件能供值、环境变量能覆盖、非法枚举与边界值拒绝启动。
+//
+// 这是「全量可配置」改造的回归测试——任何把参数改回硬编码的改动都会在这里失败。
 func TestOperationalConfig(t *testing.T) {
 	base := "DATABASE_URL = \"postgres://x\"\nJWT_SECRET = \"" + strings.Repeat("s", 32) + "\"\n"
 
