@@ -1,3 +1,5 @@
+// Package auth 的单元测试：口令哈希、JWT 往返与非法 token 拒绝、refresh token 哈希。
+// 所有测试均为纯计算（不依赖数据库或网络），使用固定 testSecret 保证可重复。
 package auth
 
 import (
@@ -6,8 +8,12 @@ import (
 	"time"
 )
 
+// testSecret 是测试专用的签名密钥，32 字节，满足 >= 32 的长度要求。
+// 仅用于测试，绝不可用于生产（生产密钥来自 config.JWTSecret / vault_jwt_secret）。
 const testSecret = "0123456789abcdef0123456789abcdef"
 
+// TestHashPassword 验证口令哈希的契约：同一口令的哈希串不同（随机盐）、
+// 但 CheckPassword 都能通过；错误口令被拒绝。防止有人把哈希改成无盐摘要。
 func TestHashPassword(t *testing.T) {
 	hash, err := HashPassword("s3cret-pass")
 	if err != nil {
@@ -36,6 +42,8 @@ func TestHashPassword(t *testing.T) {
 	}
 }
 
+// TestAccessTokenRoundTrip 验证签发 → 解析的往返一致性：
+// 签名、Issuer/Audience、自定义声明（用户名/角色/版本/用户ID）都能正确还原。
 func TestAccessTokenRoundTrip(t *testing.T) {
 	token, err := NewAccessToken(testSecret, 15*time.Minute, 30*time.Second, "user-1", "alice", "admin", 3)
 	if err != nil {
@@ -57,6 +65,8 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 	}
 }
 
+// TestAccessTokenRejectsInvalid 验证非法 token 被拒绝：错误密钥、错误算法、
+// 过期 token、篡改的声明都返回 ErrInvalidToken，且不泄露具体失败原因。
 func TestAccessTokenRejectsInvalid(t *testing.T) {
 	valid, err := NewAccessToken(testSecret, 15*time.Minute, 30*time.Second, "user-1", "alice", "admin", 0)
 	if err != nil {
@@ -88,6 +98,8 @@ func TestAccessTokenRejectsInvalid(t *testing.T) {
 	}
 }
 
+// TestRefreshToken 验证 refresh token 的契约：每次生成的明文都不同（高熵随机）、
+// HashRefreshToken 对同一明文输出稳定且与明文不同（不可逆存库的保证）。
 func TestRefreshToken(t *testing.T) {
 	plain1, hash1, err := NewRefreshToken()
 	if err != nil {
