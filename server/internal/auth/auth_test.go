@@ -19,6 +19,7 @@ func TestHashPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("password hashing failed: %v", err)
 	}
+	// 前置断言：哈希串绝不能等于明文（防止有人退化为明文存储）。
 	if hash == "s3cret-pass" {
 		t.Fatal("password must not be stored in plain text")
 	}
@@ -28,10 +29,10 @@ func TestHashPassword(t *testing.T) {
 		password string
 		want     bool
 	}{
-		{"correct password", "s3cret-pass", true},
-		{"wrong password", "wrong", false},
-		{"empty password", "", false},
-		{"common prefix is not a match", "s3cret-pass-extra", false},
+		{"correct password", "s3cret-pass", true},                    // 正确口令必须匹配
+		{"wrong password", "wrong", false},                           // 错误口令必须拒绝
+		{"empty password", "", false},                                // 空口令必须拒绝
+		{"common prefix is not a match", "s3cret-pass-extra", false}, // 加后缀也不匹配：防前缀误判
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -53,13 +54,18 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
+	// 断言 1：四个自定义声明（Subject/Username/Role/Ver）往返后必须原样还原，
+	// 尤其 Ver（token_version）——它决定「改角色即踢会话」是否生效。
 	if claims.Subject != "user-1" || claims.Username != "alice" ||
 		claims.Role != "admin" || claims.Ver != 3 {
 		t.Fatalf("claims differ from signed content: %+v", claims)
 	}
+	// 断言 2：Issuer/Audience 必须正确——ParseAccessToken 会强制校验二者，
+	// 签发端写错会导致自己签的 token 自己验不过。
 	if claims.Issuer != "winter" || len(claims.Audience) != 1 || claims.Audience[0] != "winter-platform" {
 		t.Fatalf("issuer/audience incorrect: %+v", claims)
 	}
+	// 断言 3：ttl=15m 签出的 token 当前不应过期（防止时间计算写反）。
 	if claims.ExpiresAt.Time.Before(time.Now()) {
 		t.Fatal("token should not be expired")
 	}
@@ -83,14 +89,16 @@ func TestAccessTokenRejectsInvalid(t *testing.T) {
 		token  string
 		secret string
 	}{
-		{"wrong secret", valid, strings.Repeat("x", 32)},
-		{"tampered signature", tampered, testSecret},
-		{"expired", expired, testSecret},
-		{"empty string", "", testSecret},
-		{"not a JWT at all", "not-a-jwt", testSecret},
+		{"wrong secret", valid, strings.Repeat("x", 32)}, // 密钥错 → 签名校验失败
+		{"tampered signature", tampered, testSecret},     // 篡改末两位 → 签名不匹配
+		{"expired", expired, testSecret},                 // ttl 为负 → 已过期
+		{"empty string", "", testSecret},                 // 空串 → 解析失败
+		{"not a JWT at all", "not-a-jwt", testSecret},    // 非 JWT 格式 → 解析失败
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			// 统一断言：任何非法输入都必须返回 error，且调用方只认 ErrInvalidToken
+			// （具体失败原因不对外，防信息泄露）。
 			if _, err := ParseAccessToken(tc.secret, tc.token); err == nil {
 				t.Fatal("invalid token must be rejected")
 			}
@@ -105,12 +113,15 @@ func TestRefreshToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("generate refresh token failed: %v", err)
 	}
+	// 断言 1：明文与哈希必须不同——库里只存哈希，泄库不可用。
 	if plain1 == hash1 {
 		t.Fatal("plain and hash must differ")
 	}
+	// 断言 2：SHA-256 十六进制摘要固定 64 字符（32 字节 × 2）。
 	if len(hash1) != 64 {
 		t.Fatalf("sha256 hex length should be 64, got %d", len(hash1))
 	}
+	// 断言 3：同一明文哈希结果稳定——这是「按哈希查库比对」能成立的前提。
 	if hash1 != HashRefreshToken(plain1) {
 		t.Fatal("hash of same input must be stable")
 	}
@@ -119,9 +130,11 @@ func TestRefreshToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second generation failed: %v", err)
 	}
+	// 断言 4：两次生成的 token 必须不同（高熵随机），否则可预测、可重放。
 	if plain1 == plain2 || hash1 == hash2 {
 		t.Fatal("two generated refresh tokens must differ")
 	}
+	// 断言 5：不同明文不得哈希碰撞（这里改动一个字符验证摘要确实随输入变化）。
 	if hash1 == HashRefreshToken(plain1+"x") {
 		t.Fatal("different inputs must not collide")
 	}

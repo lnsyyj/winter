@@ -13,13 +13,13 @@ func TestBackoffDelay(t *testing.T) {
 		attempt int
 		want    time.Duration
 	}{
-		{0, 1 * time.Second}, // invalid input also uses the first step; must not panic
-		{1, 1 * time.Second},
-		{2, 5 * time.Second},
-		{3, 30 * time.Second},
-		{4, 2 * time.Minute},
-		{5, 10 * time.Minute},
-		{99, 10 * time.Minute}, // above the cap, keep the last step
+		{0, 1 * time.Second},   // 非法 attempt 归一到首档，且不能 panic
+		{1, 1 * time.Second},   // 第 1 次失败 → 1s
+		{2, 5 * time.Second},   // 第 2 次 → 5s
+		{3, 30 * time.Second},  // 第 3 次 → 30s
+		{4, 2 * time.Minute},   // 第 4 次 → 2m
+		{5, 10 * time.Minute},  // 第 5 次（最后一档）→ 10m
+		{99, 10 * time.Minute}, // 超出序列长度封顶到最后一档，不越界
 	}
 	for _, tc := range cases {
 		t.Run(tc.want.String(), func(t *testing.T) {
@@ -81,15 +81,15 @@ func TestValidateType(t *testing.T) {
 		taskType string
 		wantErr  bool
 	}{
-		{"cluster.create", false},
-		// Types without an end-to-end handler must be rejected (review finding 2.3).
-		{"host.precheck", true},
-		{"pool.create", true},
-		{"osd.create", true},
-		{"cluster.import", true},
-		{"", true},
-		{"unknown.task", true},
-		{"pool.create; drop table users", true},
+		{"cluster.create", false}, // 唯一已实现端到端路径的类型，应放行
+		// 以下类型均无端到端 handler（review finding 2.3），必须拒绝：
+		{"host.precheck", true},                 // 计划中但未实现
+		{"pool.create", true},                   // 计划中但未实现
+		{"osd.create", true},                    // 计划中但未实现
+		{"cluster.import", true},                // 计划中但未实现
+		{"", true},                              // 空类型，binding required 之外的第二道防线
+		{"unknown.task", true},                  // 完全未知的类型
+		{"pool.create; drop table users", true}, // 注入串：白名单精确匹配，绝不拼接执行
 	}
 	for _, tc := range cases {
 		t.Run(tc.taskType, func(t *testing.T) {

@@ -41,16 +41,19 @@ func TestLoad(t *testing.T) {
 		check   func(*testing.T, *Config)
 	}{
 		{
+			// 必填项缺失：DATABASE_URL 为空必须拒绝启动（fail-fast）。
 			name:    "missing DATABASE_URL must fail startup",
 			env:     map[string]string{"JWT_SECRET": secret},
 			wantErr: true,
 		},
 		{
+			// 密钥过短：<32 字节的 JWT_SECRET 必须拒绝，防弱签名密钥。
 			name:    "short JWT_SECRET must fail startup",
 			env:     map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": "short"},
 			wantErr: true,
 		},
 		{
+			// 最小配置：只给必填项，其余必须回退到内置默认值。
 			name: "minimal config uses defaults",
 			env:  map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret},
 			check: func(t *testing.T, c *Config) {
@@ -69,6 +72,7 @@ func TestLoad(t *testing.T) {
 			},
 		},
 		{
+			// 全量覆盖：每个配置项都从环境变量取值，验证解析（含秒数/Go duration 两种写法）。
 			name: "all overridden",
 			env: map[string]string{
 				"DATABASE_URL":       "postgres://biz",
@@ -93,6 +97,7 @@ func TestLoad(t *testing.T) {
 			},
 		},
 		{
+			// 非法 TTL：不可解析的时长必须报错，不能静默用默认值。
 			name: "invalid TTL must fail startup",
 			env: map[string]string{
 				"DATABASE_URL": "postgres://x", "JWT_SECRET": secret, "ACCESS_TTL": "not-a-duration",
@@ -210,6 +215,7 @@ ACCESS_TTL = "20"
 ADMIN_USER = "fileadmin"
 `, secret)
 
+	// 场景 1：配置文件能提供值，且未配置的 TTL 用默认值、审计库 URL 回退到业务库。
 	t.Run("config file supplies values", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, writeConfigFile(t, fileContent))
@@ -229,6 +235,7 @@ ADMIN_USER = "fileadmin"
 		}
 	})
 
+	// 场景 2：同名项环境变量必须压过配置文件，未被覆盖的键仍取自文件。
 	t.Run("environment overrides config file", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, writeConfigFile(t, fileContent))
@@ -246,6 +253,7 @@ ADMIN_USER = "fileadmin"
 		}
 	})
 
+	// 场景 3：配置文件不存在时静默退化为纯环境变量模式（兼容既有部署）。
 	t.Run("missing file falls back to env and defaults", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, filepath.Join(t.TempDir(), "not-exist.toml"))
@@ -260,6 +268,7 @@ ADMIN_USER = "fileadmin"
 		}
 	})
 
+	// 场景 4：文件存在但 TOML 语法错误必须拒绝启动，不能静默吞错。
 	t.Run("malformed file must fail", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, writeConfigFile(t, "this is not valid toml = ="))
@@ -278,6 +287,7 @@ func TestPoolConfigPrecedence(t *testing.T) {
 	secret := strings.Repeat("s", 32)
 	base := fmt.Sprintf("DATABASE_URL = \"postgres://x\"\nJWT_SECRET = \"%s\"\n", secret)
 
+	// 场景 1：连接池参数默认值必须与改造前硬编码值一致（20/2/1h/15m）。
 	t.Run("defaults", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, writeConfigFile(t, base))
@@ -293,6 +303,7 @@ func TestPoolConfigPrecedence(t *testing.T) {
 		}
 	})
 
+	// 场景 2：配置文件提供的池参数逐项生效（含整数与 duration 解析）。
 	t.Run("file supplies pool values", func(t *testing.T) {
 		clearConfigEnv(t)
 		content := base + `DB_MAX_CONNS = "8"
@@ -311,6 +322,7 @@ DB_MAX_CONN_IDLE_TIME = "5m"
 		}
 	})
 
+	// 场景 3：环境变量覆盖配置文件中的池参数。
 	t.Run("env overrides file", func(t *testing.T) {
 		clearConfigEnv(t)
 		content := base + `DB_MAX_CONNS = "8"
@@ -326,12 +338,13 @@ DB_MAX_CONN_IDLE_TIME = "5m"
 		}
 	})
 
+	// 场景 4：逐项验证非法值被拒绝——非数字、越界、不可解析的 duration。
 	t.Run("invalid values rejected", func(t *testing.T) {
 		for _, tc := range []struct{ key, value string }{
-			{"DB_MAX_CONNS", "abc"},
-			{"DB_MAX_CONNS", "0"},
-			{"DB_MIN_CONNS", "99"},
-			{"DB_MAX_CONN_LIFETIME", "bogus"},
+			{"DB_MAX_CONNS", "abc"},           // 非整数
+			{"DB_MAX_CONNS", "0"},             // 小于下限 1
+			{"DB_MIN_CONNS", "99"},            // 超过 DB_MAX_CONNS 默认 20
+			{"DB_MAX_CONN_LIFETIME", "bogus"}, // 不可解析的 duration
 		} {
 			t.Run(tc.key+"="+tc.value, func(t *testing.T) {
 				clearConfigEnv(t)
@@ -354,6 +367,7 @@ DB_MAX_CONN_IDLE_TIME = "5m"
 func TestOperationalConfig(t *testing.T) {
 	base := "DATABASE_URL = \"postgres://x\"\nJWT_SECRET = \"" + strings.Repeat("s", 32) + "\"\n"
 
+	// 场景 1：所有运维参数默认值与旧硬编码一致（日志/HTTP/任务/分页）。
 	t.Run("defaults match previous hard-coded values", func(t *testing.T) {
 		clearConfigEnv(t)
 		t.Setenv(configPathEnv, writeConfigFile(t, base))
@@ -382,6 +396,7 @@ func TestOperationalConfig(t *testing.T) {
 		}
 	})
 
+	// 场景 2：配置文件提供全部运维参数，逐项验证解析结果（含退避序列切片）。
 	t.Run("config file supplies all operational values", func(t *testing.T) {
 		clearConfigEnv(t)
 		content := base + `LOG_LEVEL = "debug"
@@ -418,6 +433,7 @@ MAX_PAGE_SIZE = "50"
 		}
 	})
 
+	// 场景 3：环境变量覆盖文件中的日志等级与重试次数。
 	t.Run("env overrides file for operational values", func(t *testing.T) {
 		clearConfigEnv(t)
 		content := base + "LOG_LEVEL = \"warn\"\nTASK_MAX_TRIES = \"3\"\n"
@@ -433,15 +449,16 @@ MAX_PAGE_SIZE = "50"
 		}
 	})
 
+	// 场景 4：逐项验证非法枚举与越界值被拒绝（枚举拼写、退避非法元素、页大小等）。
 	t.Run("invalid enums and bounds rejected", func(t *testing.T) {
 		for _, tc := range []struct{ key, value string }{
-			{"LOG_LEVEL", "verbose"},
-			{"LOG_FORMAT", "xml"},
-			{"TASK_LEASE", "0"},
-			{"TASK_MAX_TRIES", "0"},
-			{"TASK_BACKOFFS", "1s,bogus"},
-			{"DEFAULT_PAGE_SIZE", "200"},
-			{"HTTP_MAX_HEADER_BYTES", "0"},
+			{"LOG_LEVEL", "verbose"},       // 非法日志等级枚举
+			{"LOG_FORMAT", "xml"},          // 非法日志格式枚举
+			{"TASK_LEASE", "0"},            // 租约必须 > 0
+			{"TASK_MAX_TRIES", "0"},        // 重试次数必须 >= 1
+			{"TASK_BACKOFFS", "1s,bogus"},  // 退避序列含非法元素
+			{"DEFAULT_PAGE_SIZE", "200"},   // 超过 MAX_PAGE_SIZE 默认 100
+			{"HTTP_MAX_HEADER_BYTES", "0"}, // 请求头上限必须 >= 1
 		} {
 			t.Run(tc.key+"="+tc.value, func(t *testing.T) {
 				clearConfigEnv(t)

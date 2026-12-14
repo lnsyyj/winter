@@ -17,30 +17,36 @@ func TestBuildFilter(t *testing.T) {
 		wantArg []any
 	}{
 		{
+			// 所有过滤值为空：应返回空 WHERE 和空参数，防止生成 "where " 残句。
 			name:    "no filters",
 			filters: []filterValue{{"status", "", ""}, {"cluster_id", "", "::uuid"}},
 			wantSQL: "",
 			wantArg: []any{},
 		},
 		{
+			// 仅一个有效过滤：验证占位符从 $1 开始、空项被跳过。
 			name:    "one filter",
 			filters: []filterValue{{"status", "RUNNING", ""}, {"cluster_id", "", "::uuid"}},
 			wantSQL: "where status = $1",
 			wantArg: []any{"RUNNING"},
 		},
 		{
+			// 两个有效过滤且 second 带 ::uuid 转换：验证 and 拼接、编号递增与后缀位置。
 			name:    "two filters with cast",
 			filters: []filterValue{{"status", "RUNNING", ""}, {"cluster_id", "abc", "::uuid"}},
 			wantSQL: "where status = $1 and cluster_id = $2::uuid",
 			wantArg: []any{"RUNNING", "abc"},
 		},
 		{
+			// 空项在中间：验证跳过空项后编号仍连续（不产生 $0 或跳号）。
 			name:    "skip empty middle",
 			filters: []filterValue{{"capability", "", ""}, {"health", "HEALTH_OK", ""}},
 			wantSQL: "where health = $1",
 			wantArg: []any{"HEALTH_OK"},
 		},
 		{
+			// 注入尝试：SQL 文本必须仍只有占位符，恶意串只出现在参数切片里。
+			// 这是本文件最关键的回归用例——任何把值拼进 SQL 的改动都会让它失败。
 			name:    "injection attempt stays a parameter",
 			filters: []filterValue{{"status", "x' or 1=1 --", ""}},
 			wantSQL: "where status = $1",
