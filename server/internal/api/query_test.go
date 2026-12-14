@@ -1,3 +1,5 @@
+// Package api 的 SQL 过滤条件构造器单测：验证参数化绑定与空条件处理，
+// 确保用户输入不会进入 SQL 文本（注入防护回归）。
 package api
 
 import (
@@ -5,6 +7,8 @@ import (
 	"testing"
 )
 
+// TestBuildFilter 表驱动验证 buildFilter：无过滤返回空子句、单/多条件拼接、
+// 类型转换后缀（::uuid）、占位符编号递增与参数顺序一致。
 func TestBuildFilter(t *testing.T) {
 	tests := []struct {
 		name    string

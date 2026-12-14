@@ -1,3 +1,4 @@
+// Package api 的统一错误响应单测，验证 APIError 格式与 trace_id 的可选输出。
 package api
 
 import (
@@ -6,6 +7,8 @@ import (
 	"testing"
 )
 
+// TestFailReturnsUnifiedError 验证 fail() 输出统一错误体（code/message/trace_id），
+// 且状态码与 Abort 行为正确。
 func TestFailReturnsUnifiedError(t *testing.T) {
 	c, w := testContext(http.MethodGet, "/v1/me")
 	c.Set("trace_id", "trace-123")
@@ -27,6 +30,8 @@ func TestFailReturnsUnifiedError(t *testing.T) {
 	}
 }
 
+// TestFailWithoutTraceOmitsField 验证无 trace_id 时响应体通过 omitempty 省略该字段，
+// 不输出空字符串（避免前端误判有审计链）。
 func TestFailWithoutTraceOmitsField(t *testing.T) {
 	c, w := testContext(http.MethodPost, "/v1/auth/login")
 	fail(c, http.StatusUnauthorized, codeUnauthorized, "invalid username or password")

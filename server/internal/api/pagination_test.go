@@ -1,3 +1,5 @@
+// Package api 的分页解析与响应封装单测。
+// 重点锁定「空列表输出 [] 而非 null」这一前端契约。
 package api
 
 import (
@@ -9,6 +11,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// testContext 构造一个带请求的 gin 测试上下文与响应记录器。
+// 参数：method（HTTP 方法）、target（含 query 的 URL）。
+// 返回值：gin.Context 与 httptest.ResponseRecorder（用于检查响应）。
+// 副作用：设置 gin.TestMode；不启动服务器。
 func testContext(method, target string) (*gin.Context, *httptest.ResponseRecorder) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
@@ -17,6 +23,8 @@ func testContext(method, target string) (*gin.Context, *httptest.ResponseRecorde
 	return c, w
 }
 
+// TestParsePagination 表驱动验证分页解析：默认值、正常值、size 截断上限、
+// 非法值回退默认、page/size 为 0 的边界处理。
 func TestParsePagination(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -43,6 +51,8 @@ func TestParsePagination(t *testing.T) {
 	}
 }
 
+// TestPageResultEmptyItemsIsArray 守住前端契约：空列表必须序列化为 [] 而非 null，
+// 否则前端 .map 会崩溃；同时校验 total/page/size 字段正确输出。
 func TestPageResultEmptyItemsIsArray(t *testing.T) {
 	// 空列表必须输出 [] 而不是 null，否则前端 .map 会炸
 	items := make([]taskListItem, 0)
