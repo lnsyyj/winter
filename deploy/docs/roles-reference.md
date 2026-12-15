@@ -3,6 +3,7 @@
 > **用途**：部署前评估、变更 review、验收对照的速查表。
 > **真相源**：`deploy/roles/<role>/tasks/*.yml` 与 `deploy/roles/<role>/defaults/main.yml`；本文是人工整理的视图，代码变更时须同步更新本文。
 > **命令入口**：`./deploy.sh <action> -t <tag>`，完整示例见 `./deploy.sh --help`。
+> **姊妹篇**：部署视角（部署什么 / 怎么部署 / 每个 task 的手动命令）见 [roles-deploy-reference.md](./roles-deploy-reference.md)。
 
 ---
 
