@@ -55,6 +55,46 @@
 
 **部署手法**标准套路（非每个 role 全有）：断言前置 → 收集现状只装缺失 → 从内部 repo 拉制品并校验 → 建账号/目录/权限 → 渲染配置与 unit → `flush_handlers` → 启服务 → 防火墙/SELinux → 健康等待 → 报告。
 
+### 0.5 配置项从哪里来、怎么改（review 必查）
+
+**真相源**：每个 role 的 `roles/<role>/defaults/main.yml`（ADR-63 恢复 role 自带 defaults）。
+`deploy/scripts/build-role-defaults.py` 把各 role defaults 聚合进 `group_vars/all.yml` 的标记块，
+解决单 tag 跨 role 的变量可见性——**改配置改 `group_vars/all.yml`，不要直接改 defaults**。
+
+**三级覆盖**（与优先级从低到高）：
+
+| 层级 | 位置 | 用法 | 持久性 |
+|---|---|---|---|
+| 程序默认 | `roles/<role>/defaults/main.yml` | 不要改（会被聚合脚本覆盖） | 版本化 |
+| 站点配置 | `group_vars/all.yml` 的 `<name>.*` 块 / `<name>_overrides` | 日常调参入口 | 版本化但含密钥、文件 gitignored |
+| 运行时覆盖 | `./deploy.sh deploy -t <tag> -e '<name>.key=value'` | 临时试验、演练 | 一次性，不落盘 |
+
+**各 role 配置项速查**（只列关键项，完整列表看对应 defaults）：
+
+| role | 键数 | 关键项（默认值） |
+|---|---:|---|
+| system-checks | — | 阈值在 `prechecks.*`（`supported_os` / `min_cpu` / `min_mem_gb` / `min_root_gb` / `artifact_targets`） |
+| os-init | 3 | `enabled=true`, `packages`, `chrony.*`（servers / include_dir / service） |
+| podman | 3 | `enabled=true`, `package=podman`, `disablerepo=[]` |
+| bootstrap | 5 | `enabled=true`, `enforce_kernel=true`, `sysctl_file`, `data_disk.*` |
+| repo-nginx | 5 | `listen_port=8082`, `src=<控制机>/artifacts/repo`, `root=/var/lib/winter/www/repo`, `allow_cidr` |
+| etcd | 7 | `client_port=2379`, `peer_port=2380`, `data_dir=/var/lib/etcd`, `tarball=etcd-v3.5.17-*` |
+| postgresql | 35 | `port=5432`, `db_name=winter`, `purge_data=false`, `vip_iface_cidr`, HA 操作参数 |
+| patroni | 11 | `port=5433`, `rest_port=8008`, `data_dir=/var/lib/pgsql/17/ha`, `pg_major=17` |
+| haproxy | 7 | `listen_port=5434`, `rpm=haproxy-2.8.14-*`, `check_interval/fall/rise` |
+| nginx | 8 | `http_port=80`, `https_port=443`, `server_name=winter.local`, `api_upstream=http://127.0.0.1:8081`, `tls_days=825` |
+| victoriametrics | 21 | `ports` / `listen_addr` / `bind_addr`, `health_retries=30`, `nodes` |
+| vmalert / victorialogs / alertmanager / grafana | 各 6~7 | `enabled=true`, `tarball=<版本>`, `port` 取自 `victoriametrics_ports.*`, `health_path` |
+| winter-server | 39 | `port=8081`, `listen_addr=127.0.0.1`, `env_file/server.env`, `config_file/config.toml`, `retention.*`, `task_*` |
+| harbor | 18 | `enabled=false`（默认关）, `mode=builtin`, `version=v2.11.0`, `http_port=80` |
+| named | 26 | `enabled=false`, `listen_port=53`, `install_method=package`, `zone.*` |
+| winter-agent | 16 | `enabled=true`, `node_id=inventory_hostname`, `server_address=winter.local:443` |
+| keepalived | 16 | `enabled=false`, `vip=""`, `vips=[]`, `interface=eth0`, VRRP 口令 |
+| lvs-director / lvs-realserver | — / 4 | Director 复用 keepalived 配置；RealServer `vip` 继承 `keepalived.vip` |
+| verify / reconfigure / upgrade / uninstall | 0 / — / 2 / 9 | `upgrade.target_version`, `uninstall.purge_data=false`（数据默认保留） |
+
+> ⚠️ **含密钥的配置项**（DB 口令、JWT_SECRET、VRRP 口令、Grafana 口令）只在 `group_vars/all.yml` 的 `vault_*` 或软件字典里，本表不列值；`all.yml` 是 gitignored，禁止入库。
+
 ---
 
 ## 1. 系统层 role（4 个）
@@ -295,7 +335,52 @@
 
 ---
 
-## 7. 命令速查（按依赖顺序）
+## 7. 依赖关系与"什么时候跑什么"
+
+### 7.1 role 依赖图
+
+```mermaid
+graph LR
+    SC[system-checks 全局预检] --> OS[os-init]
+    OS --> PD[podman]
+    OS --> BP[bootstrap]
+    RN[repo-nginx 制品源] --> PG[postgresql]
+    RN --> ET[etcd]
+    RN --> VM[victoriametrics 栈]
+    RN --> SR[winter-server]
+    RN --> HB[harbor]
+    RN --> AG[winter-agent]
+    ET --> PT[patroni]
+    PG --> PT
+    PT --> HA[haproxy]
+    HA --> SR
+    SR --> NG[nginx]
+    NG --> KA[keepalived/LVS]
+    NG --> VF[verify 验收]
+```
+
+**关键依赖**（review 时最容易漏）：
+
+- `repo-nginx` 必须最先——所有 RPM/wheel/tarball 从它拉取；更新制品后必须重跑它才发布（踩坑 13）。
+- `etcd` + `postgresql` → `patroni` → `haproxy`：PG HA 链路，顺序不可颠倒；迁移是 stop-the-world。
+- `winter-server` 要在 `haproxy` 之后（多副本时 DB 指向 HAProxy 入口 5434），在 `nginx` 之前（api_upstream 指向 Server）。
+- `keepalived` / LVS 在 `nginx` 之后（VIP 漂移的是接入层）。
+- `verify` 最后（验收全链路）。
+
+### 7.2 场景 → 该跑哪些 role
+
+| 场景 | 跑什么 | 说明 |
+|---|---|---|
+| 首次全量部署 | 按 §7.3 顺序全跑 | 先 `prechecks -t system-checks` |
+| 只改配置（如分页/超时/保留期） | `prechecks -t <role>` + `deploy -t <role>` | winter-server 改配置走 config.toml，由 role 重新渲染 |
+| 加 PG 节点 | `-t postgresql-scale-out` | 节点须先在 `[etcd]` 组 |
+| 加监控副本 | `-t victoriametrics-scale-out` | 编排 VM 副本注册 |
+| 变更接入层 | `prechecks -t nginx,keepalived` → `deploy -t nginx,keepalived` | SELinux 关闭时 semanage 任务自动跳过 |
+| 升级版本 | `prechecks -t upgrade` → 更新制品 → 各 role deploy → `verify` | 无独立 deploy task，靠编排 |
+| 验收 | `./deploy.sh verify` | 只读，写出 deployment manifest |
+| 卸载 | `-t uninstall`（带 `-e` 显式 opt-in 才删数据） | 数据默认保留 |
+
+### 7.3 命令速查（按依赖顺序）
 
 ```bash
 # 0. 全局预检（所有主机，任何时候都可先跑）
