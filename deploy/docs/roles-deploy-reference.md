@@ -575,3 +575,80 @@
 6. **安全**：含密钥的 `server.env` 手动渲染时保持 0640，不要落到 shell history 或日志。
 
 > 完整部署顺序与可直接复制的命令见 [manual.md](./manual.md)。
+
+---
+
+## 8. 每个 role 部署完怎么确认成功（就地验证）
+
+不用等最终 `verify`——每个 role 部署完就地跑下面命令，确认它真的好了再往下走。
+命令中的变量取值来自 `group_vars/all.yml` / inventory；`{{ ... }}` 需替换成实际值。
+
+| role | 就地验证命令 | 期望结果 |
+|---|---|---|
+| system-checks | `./deploy.sh prechecks -t system-checks` | failed=0；任何失败即停（ADR-64） |
+| os-init | `chronyc tracking \| grep 'Leap status'` | `Normal`；`systemctl is-active chronyd` = active |
+| podman | `podman --version` | 打印版本号，rc=0 |
+| bootstrap | `sysctl br_netfilter\.enable\|cat /proc/mounts \| grep <data_disk>` | 参数=1；数据盘已挂载到目标点 |
+| repo-nginx | `curl -fsS -o /dev/null -w '%{http_code}' http://<repo-host>:8082/SHA256SUMS.txt` | 200 |
+| etcd | `etcdctl endpoint health --cluster` | 所有成员 `healthy` |
+| postgresql | `psql -h 127.0.0.1 -p 5432 -U winter -d winter -c 'select 1'` | 返回 1 行（单实例场景） |
+| patroni | `patronictl -c /etc/patroni.yml list` | 1 Leader + N Replica，State=running |
+| haproxy | `systemctl is-active haproxy` + `curl -s http://127.0.0.1:5434/` | active；返回非 503 |
+| nginx | `nginx -t` + `curl -k https://127.0.0.1:{{ site.https_port }}/healthz` | syntax ok / 200 |
+| victoriametrics | `curl -fsS http://127.0.0.1:8428/health` | 200（`/-/healthy` 视组件） |
+| vmalert | `curl -fsS http://127.0.0.1:8880/health` | 200 |
+| victorialogs | `curl -fsS http://127.0.0.1:9428/health` | 200 |
+| alertmanager | `curl -fsS http://127.0.0.1:9093/-/healthy` | 200 |
+| grafana | `curl -fsS http://127.0.0.1:3000/api/health` | `{"database":"ok",...}` |
+| winter-server | `curl -sk https://127.0.0.1:{{ site.https_port }}/api/v1/healthz` | `ok`（Nginx 反代后）；直连 `http://<addr>:{{ winter_server.port }}/healthz` 亦可 |
+| harbor | `curl -fsS http://<harbor-host>:<http_port>/api/v2.0/health` | 200（需先 `enabled: true`） |
+| named | `dig @127.0.0.1 <test-name> +short` | 返回预期 A 记录 |
+| winter-agent | `systemctl is-active winter-agent` + 查 Server 端 enrollment | active；Agent 已注册 |
+| keepalived | `systemctl is-active keepalived` + `ip addr show <interface> \| grep <vip>` | active；VIP 在网卡上（Director） |
+| lvs-director | `ipvsadm -Ln` | 有 RealServer 条目 |
+| lvs-realserver | `ip addr show lo \| grep <vip>` | VIP 在 loopback 上，ARP 抑制生效 |
+| verify | `./deploy.sh verify` | 7 项全过，写出 deployment manifest |
+
+> 端口/路径以各 role defaults 为准（见姊妹篇 §0.5 配置速查）；上面是出厂默认值。
+
+---
+
+## 9. 失败后怎么办（幂等性 / 半成品 / 回滚）
+
+### 9.1 通用原则
+
+1. **重跑是安全的**：绝大多数 task 幂等（`create ... if not exists` / `on conflict do nothing` /
+   同目录 `mv` 比对 / `when: 未满足才执行`）。失败后修好根因，**直接重跑同一条 deploy 命令**，
+   不需要回滚到干净状态。
+2. **失败即停**：`site.yml` 的 play 设了 `any_errors_fatal: true`，某主机失败会中止整个 play。
+   修好后重跑该 tag 即可，已成功的 task 会被跳过（changed=0）。
+3. **看失败任务的 fail_msg**：ADR-64 要求 fail_msg 写清"期望值 / 实际值 / 怎么修"——
+   按提示改 `group_vars/all.yml` 后重跑，不要直接改 defaults。
+
+### 9.2 分 role 半成品风险与恢复
+
+| 场景 | 可能的半成品状态 | 恢复方式 |
+|---|---|---|
+| repo-nginx 发布中途失败 | 制品已同步到发布目录但站点未重载 | 重跑 `deploy -t repo-nginx`；`curl SHA256SUMS.txt` 确认 |
+| postgresql 安装中途失败 | RPM 已装但库/账号未建 | 重跑 `deploy -t postgresql`；task 检测已有实例会跳过安装 |
+| patroni 引导中途失败 | PG 已起但集群未形成 | 重跑 `deploy -t patroni`；`patronictl list` 确认；必要时清理 data_dir（**会丢数据**，须显式） |
+| haproxy 配置校验失败 | 配置已渲染但 `haproxy -c` 未过、服务未重启 | 修配置后重跑；旧 unit 仍在跑，不会中断现有连接 |
+| nginx 证书/站点失败 | 自签证书已生成但 winter.conf 未生效 | 重跑 `deploy -t nginx`；证书仅首次生成（已存在会跳过） |
+| winter-server 二进制换了但服务没起 | 新二进制已 `mv` 到 `/usr/local/bin`，但 handler 未触发重启 | 重跑 `deploy -t winter-server`，或手动 `systemctl restart winter-server` + 探 `/healthz` |
+| winter-server 配置渲染失败 | env/config.toml 之一写了、另一个没写 | 重跑；两个模板独立幂等；注意 0640 权限 |
+| 监控组件 tarball 已解压但 unit 没起 | 二进制落盘、marker 已更新 | 重跑对应 role；marker 匹配不会再重装二进制，只补 unit |
+| etcd 集群引导失败 | 部分节点已起但未 quorum | 全节点重跑 `deploy -t etcd`；`etcdctl endpoint health` 确认 |
+| keepalived/LVS 失败 | VIP 加在部分节点、路由未同步 | 重跑对应 role；先 `systemctl is-active keepalived`，再查 VIP 位置 |
+
+### 9.3 回滚
+
+- **配置回滚**：改回 `group_vars/all.yml` 的值 → 重跑对应 role（配置类 task 会重新渲染）。
+  代码若已 `git revert`，需同步把服务器上的配置收敛回去——Ansible 不会自动感知 git 历史。
+- **版本回滚**：`upgrade` 在升级前写出 manifest（`upgrade/validate.yml` 的 `Save pre-upgrade manifest`），
+  按 manifest 里的版本把制品换回旧版 → 各 role 重跑 → `verify`。
+- **数据保护**：`postgresql.purge_data`、`uninstall.purge_data` 默认 `false`——
+  卸载/重建默认保留数据目录，删除须显式 `-e` opt-in。
+- **禁止**：不要直接 `rm -rf` 数据目录或手改 systemd unit 来"恢复"——
+  配置由 role 渲染，手改会在下次部署被覆盖，且失去可追溯性。
+
+> 完整回滚/重来流程见 [manual.md](./manual.md) §11。
