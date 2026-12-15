@@ -13,11 +13,37 @@
 
 **通用部署套路**（不是每个 role 全有）：断言前置 → 收集现状只装缺失 → 从内部 repo 拉制品并校验 → 建账号/目录/权限 → 渲染配置与 unit → `flush_handlers` → 启服务 → 防火墙/SELinux → 健康等待 → 报告。
 
+### 0.1 关键变量对照表（手动执行时怎么取值）
+
+表格里的 `{{ ... }}` 必须换成实际值。下表给**出厂默认值**与**当前值查看方法**——
+不直接贴 `group_vars/all.yml` 的真实内容（含密钥，且该文件 gitignored）。
+
+| 变量 | 出厂默认 | 当前值查看方法（在控制机 deploy/ 目录） |
+|---|---|---|
+| `repo_nginx.base_url` | `http://<repo主机>:8082` | `grep -A3 'repo_nginx:' group_vars/all.yml` |
+| `site.https_port` | 443（真机 9443） | `grep -A5 '^site:' group_vars/all.yml` |
+| `winter_server.port` / `listen_addr` | 8081 / 127.0.0.1 | `grep -A12 '^winter_server:' group_vars/all.yml` |
+| `winter_server.env_file` / `config_file` | `/etc/winter/server.env` / `config.toml` | 同上（或 `roles/winter-server/defaults/main.yml`） |
+| `postgresql.port` / `db_name` | 5432 / winter | `grep -A10 '^postgresql:' group_vars/all.yml` |
+| `patroni.port` / `rest_port` | 5433 / 8008 | `grep -A6 '^patroni:' group_vars/all.yml` |
+| `haproxy.listen_port` | 5434 | `grep -A4 '^haproxy:' group_vars/all.yml` |
+| `etcd.client_port` / `peer_port` | 2379 / 2380 | `grep -A5 '^etcd:' group_vars/all.yml` |
+| `nginx.http_port` / `https_port` | 80 / 443 | `grep -A8 '^nginx:' group_vars/all.yml` |
+| `keepalived.vip` / `interface` | 空 / eth0 | `grep -A8 '^keepalived:' group_vars/all.yml` |
+| `victoriametrics.ports.*` | VM 8428 / vmalert 8880 / vlogs 9428 / alertmanager 9093 / grafana 3000 | `grep -A8 '^  ports:' roles/victoriametrics/defaults/main.yml` |
+| `harbor.http_port` / `version` | 80 / v2.11.0 | `grep -A8 '^harbor:' group_vars/all.yml` |
+| `named.listen_port` | 53 | `grep -A6 '^named:' group_vars/all.yml` |
+| `<role>.tarball` / `.rpm` | 见各 role defaults | `grep -E 'tarball\|rpm:' roles/<role>/defaults/main.yml` |
+| `vault_*`（DB/JWT/VRRP/Grafana 口令） | 无默认，必须配置 | **不要打印**；用 `ansible-vault view group_vars/all.yml` |
+
+> **取值优先级**：`-e` 运行时覆盖 > `group_vars/all.yml` 的 `<name>.*` 块 > role defaults（见姊妹篇 §0.5）。
+> 手动执行前先确认有没有 `-e` 注入的临时覆盖，否则按 `all.yml` 取值会不一致。
+
 ---
 
 ## 1. 系统层
 
-### system-checks
+### 1.1 system-checks
 
 - **部署什么**：无。只读 role，deploy 动作仅打印说明。
 - **怎么部署**：共 1 个 task，按表中顺序执行。
@@ -26,7 +52,7 @@
 |---|---|---|---|
 | 1 | System checks skipped (action is not precheck) | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### os-init
+### 1.2 os-init
 
 - **部署什么**：基础包（python3/pip/curl/wget/chrony，只装缺失）、`/etc/chrony.d/winter.conf`、`/etc/chrony.conf` 的 include、启动 chronyd。
 - **怎么部署**：共 10 个 task，按表中顺序执行。
@@ -44,7 +70,7 @@
 | 9 | Show clock synchronization summary | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 | 10 | Summarize system initialization | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### podman
+### 1.3 podman
 
 - **部署什么**：podman 包（从 OS repo，只装缺失）。
 - **怎么部署**：共 5 个 task，按表中顺序执行。
@@ -57,7 +83,7 @@
 | 4 | Deploy podman \| Verify binary | `command` | podman --version |
 | 5 | Deploy podman \| Report | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### bootstrap
+### 1.4 bootstrap
 
 - **部署什么**：winter sysctl profile、加载 `br_netfilter`、数据盘文件系统（显式开启且盘为空才格式化）、挂载点、`/etc/fstab`、挂载数据盘。
 - **怎么部署**：共 12 个 task，按表中顺序执行。
@@ -81,7 +107,7 @@
 
 ## 2. 基础设施
 
-### repo-nginx
+### 2.1 repo-nginx
 
 - **部署什么**：nginx、SELinux 端口标签、`/var/lib/winter/www/repo` 发布目录、同步 rpm/tarball/pip、repo 站点配置、防火墙。
 - **怎么部署**：共 17 个 task，按表中顺序执行。
@@ -106,7 +132,7 @@
 | 16 | Self-check (local machine) | `shell` | `set -o pipefail`<br>`curl -sS --max-time 5 -o /dev/null -w "%{http_code}" "http://127.0.0.1:{{ repo_nginx.listen_port }}/"` |
 | 17 | Report result | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### etcd
+### 2.2 etcd
 
 - **部署什么**：etcd/etcdctl 静态二进制（内部 repo）、数据目录、systemd unit、集群子网防火墙。
 - **怎么部署**：共 11 个 task，按表中顺序执行。
@@ -125,7 +151,7 @@
 | 10 | List members | `shell` | `set -o pipefail`<br>`{{ etcd.bin_dir }}/etcdctl \`<br>`--endpoints=http://{{ pg_existing_endpoint | default(ansible_host) }}:{{ etcd.client_port }} \`<br>`member list -w table` |
 | 11 | Show members | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### postgresql
+### 2.3 postgresql
 
 - **部署什么**：系统 PG 17（仅未检测到实例时安装）、数据目录、`winter` 库与应用账号、可选 tune。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -146,7 +172,7 @@
 | 12 | Tune parameters (disabled by default; requires an instance restart) | `include_tasks` | 无 shell 等价；加载另一个 task 文件 |
 | 13 | Report result | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### patroni
+### 2.4 patroni
 
 - **部署什么**：pip3、Patroni（离线 wheel，不访问 PyPI）、`patroni.yml`、`post_bootstrap` 脚本、systemd unit、PG/REST 端口防火墙。
 - **怎么部署**：共 14 个 task，按表中顺序执行。
@@ -168,7 +194,7 @@
 | 13 | Check cluster status | `shell` | `set -o pipefail`<br>`# Absolute path: Ansible ´become´ resets PATH to /sbin:/bin:/usr/sbin:/usr/bin,`<br>`# which excludes /usr/local/bin where pip3 installs patronictl.`<br>`/usr/local/bin/patronictl -c /etc/patroni/patroni.yml list 2>&1 | head -8` |
 | 14 | Show cluster status | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### haproxy
+### 2.5 haproxy
 
 - **部署什么**：HAProxy RPM（本地安装）、配置、SELinux 标签、入口端口防火墙。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -189,7 +215,7 @@
 | 12 | Verify entry point points to primary (query current primary identity) | `shell` | `set -o pipefail`<br>`PGPASSWORD='{{ vault_pg_password }}' psql -h 127.0.0.1 -p {{ haproxy.listen_port }} \`<br>`-U {{ patroni.app_user }} -d {{ patroni.app_db }} -tAc "select inet_server_addr()||':'||inet_server_port()"` |
 | 13 | Show conclusion | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### nginx
+### 2.6 nginx
 
 - **部署什么**：nginx、SELinux 反向代理放行、防火墙、站点目录、自签证书（仅首次）、占位首页、`winter.conf`、健康检查端点。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -214,7 +240,7 @@
 
 ## 3. 监控栈
 
-### victoriametrics
+### 3.1 victoriametrics
 
 - **部署什么**：5 组件二进制、服务账号、数据/配置/规则目录、Alertmanager 配置、vmalert rules、Grafana 配置/数据源、systemd unit。
 - **怎么部署**：共 20 个 task，按表中顺序执行。
@@ -242,7 +268,7 @@
 | 19 | Wait for components to be healthy | `uri` | `curl -fsS -o /dev/null -w "%{http_code}" "http://{{ victoriametrics.listen_addr }}:{{ item.value.port }}{{ item.value.health_path }}"` |
 | 20 | Print summary | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### vmalert
+### 3.2 vmalert
 
 - **部署什么**：vmalert 二进制、告警规则、systemd unit。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -263,7 +289,7 @@
 | 12 | Deploy vmalert \| Start and enable | `systemd` | `systemctl enable --now winter-vmalert` |
 | 13 | Deploy vmalert \| Wait for health | `uri` | `curl -fsS -o /dev/null -w "%{http_code}" "http://{{ victoriametrics.listen_addr }}:{{ comp.port }}{{ comp.health_path }}"` |
 
-### victorialogs
+### 3.3 victorialogs
 
 - **部署什么**：victorialogs 二进制、systemd unit。
 - **怎么部署**：共 12 个 task，按表中顺序执行。
@@ -283,7 +309,7 @@
 | 11 | Deploy victorialogs \| Start and enable | `systemd` | `systemctl enable --now winter-victorialogs` |
 | 12 | Deploy victorialogs \| Wait for health | `uri` | `curl -fsS -o /dev/null -w "%{http_code}" "http://{{ victoriametrics.listen_addr }}:{{ comp.port }}{{ comp.health_path }}"` |
 
-### alertmanager
+### 3.4 alertmanager
 
 - **部署什么**：alertmanager 二进制、配置、systemd unit。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -304,7 +330,7 @@
 | 12 | Deploy alertmanager \| Start and enable | `systemd` | `systemctl enable --now winter-alertmanager` |
 | 13 | Deploy alertmanager \| Wait for health | `uri` | `curl -fsS -o /dev/null -w "%{http_code}" "http://{{ victoriametrics.listen_addr }}:{{ comp.port }}{{ comp.health_path }}"` |
 
-### grafana
+### 3.5 grafana
 
 - **部署什么**：Grafana 整目录（含前端静态资源）、配置、数据源、systemd unit。
 - **怎么部署**：共 12 个 task，按表中顺序执行。
@@ -328,7 +354,7 @@
 
 ## 4. 应用与网络
 
-### winter-server
+### 4.1 winter-server
 
 - **部署什么**：Go 二进制、`/etc/winter/server.env`（密钥 0640）、`/etc/winter/config.toml`（运维参数 0640）、systemd unit（带 `WINTER_CONFIG`）、防火墙、SELinux 标签。
 - **怎么部署**：共 19 个 task，按表中顺序执行。
@@ -355,7 +381,7 @@
 | 18 | Wait for /healthz | `uri` | `curl -fsS -o /dev/null -w "%{http_code}" "http://{{ winter_server.listen_addr }}:{{ winter_server.port }}/healthz"` |
 | 19 | Print summary | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### harbor
+### 4.2 harbor
 
 - **部署什么**：目录、数据卷（builtin）或 NFS 挂载（external）、`harbor.yml`、加载镜像、`docker-compose up -d`。
 - **怎么部署**：共 18 个 task，按表中顺序执行。
@@ -381,7 +407,7 @@
 | 17 | Print Harbor summary (builtin mode) | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 | 18 | Print Harbor summary (external mode) | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### named
+### 4.3 named
 
 - **部署什么**：BIND 9、主从 zone、`named.conf`、A 记录（含 VIP）、systemd-resolved 让出 53、防火墙。
 - **怎么部署**：共 28 个 task，按表中顺序执行。
@@ -417,7 +443,7 @@
 | 27 | Verify local DNS resolution | `command` | dig +short @127.0.0.1 {{ named.domain }} A |
 | 28 | Summarize DNS deployment | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### winter-agent
+### 4.4 winter-agent
 
 - **部署什么**：服务账号、目录、CA/私钥/证书（或本地生成 CSR）、二进制、env、unit、sudo 白名单。
 - **怎么部署**：共 23 个 task，按表中顺序执行。
@@ -452,7 +478,7 @@
 
 ## 5. HA / LVS
 
-### keepalived
+### 5.1 keepalived
 
 - **部署什么**：keepalived、`ip_vs` 模块、健康检查脚本（Nginx/LVS）、`keepalived.conf`、unit。
 - **怎么部署**：共 13 个 task，按表中顺序执行。
@@ -473,7 +499,7 @@
 | 12 | Start and enable keepalived | `systemd` | `systemctl enable --now "{{ keepalived.service }}"` |
 | 13 | Print Keepalived summary | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### lvs-director
+### 5.2 lvs-director
 
 - **部署什么**：发现 RealServer/VRRP peer、强制 LVS 模式、keepalived + LVS 配置、健康检查脚本。
 - **怎么部署**：共 16 个 task，按表中顺序执行。
@@ -497,7 +523,7 @@
 | 15 | Start and enable keepalived | `systemd` | `systemctl enable --now "{{ keepalived.service }}"` |
 | 16 | Print Keepalived summary | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### lvs-realserver
+### 5.3 lvs-realserver
 
 - **部署什么**：ARP 抑制 sysctl、loopback VIP helper 脚本 + unit、启动 VIP 服务。
 - **怎么部署**：共 10 个 task，按表中顺序执行。
@@ -519,7 +545,7 @@
 
 ## 6. 生命周期 / 操作
 
-### uninstall
+### 6.1 uninstall
 
 - **部署什么**：无（卸载：停服、删 unit/配置/二进制、关防火墙；数据默认保留，清理需显式 opt-in）。
 - **怎么部署**：共 11 个 task，按表中顺序执行。
@@ -538,17 +564,17 @@
 | 10 | Purge explicitly listed data directories (opt-in) | `file` | `rm -f "{{ item }}"` |
 | 11 | Report destroy result | `debug` | 无 shell 等价；仅打印信息到部署输出 |
 
-### reconfigure
+### 6.2 reconfigure
 
 - **部署什么**：无新组件——重新收敛已有配置（端口、保留期等变更后重新渲染）。
 - **怎么部署**：`deploy.yml` 是空壳（只有注释）；真正在 `validate.yml` 做配置校验（审计保留期 ≥ 180d、端口唯一性），收敛由 `site.yml` 的 play 通过 `include_role` 调用其他 role 的 deploy 完成。手动等价：先跑 `./deploy.sh prechecks -t reconfigure` 看校验结果，再按变更后涉及的 role 重跑 deploy。
 
-### upgrade
+### 6.3 upgrade
 
 - **部署什么**：把各组件收敛到 pinned 版本，并写出升级前 manifest 供回滚。
 - **怎么部署**：`deploy.yml` 是空壳；`validate.yml` 校验目标版本与控制机制品校验和、记录升级前 manifest；`verify.yml` 做升级后验收。收敛由 `site.yml` 编排。手动等价：`./deploy.sh prechecks -t upgrade` 校验 → 按 `prod.version` 更新各 role 的制品 → 重跑各 role deploy → `./deploy.sh verify`。
 
-### verify
+### 6.4 verify
 
 - **部署什么**：无——只读验收 role，唯一"写入"是 deployment manifest。
 - **怎么部署**：不部署；由 `site.yml` 以 `tasks_from: acceptance` 直接加载 `acceptance.yml`（7 个 task）。

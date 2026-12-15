@@ -5,8 +5,8 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [roles-reference.md](./roles-reference.md) | **Role 速查手册**：26 个 role 逐个列出「检查什么 / 部署什么 / 检查方式 / 部署方式」，含通用机制、生命周期 role 与命令速查。 |
-| [roles-deploy-reference.md](./roles-deploy-reference.md) | **Role 部署参考**：26 个 role 逐个列出「部署什么 / 怎么部署 / 每个 task 的手动命令」，324 行 task 表含模块与等价 shell。 |
+| [roles-reference.md](./roles-reference.md) | **Role 速查手册**：26 个 role 逐个列出「检查什么 / 怎么检查 / 部署什么 / 怎么部署」，含配置来源、依赖图、场景→role 对照、命令速查与 review 清单。 |
+| [roles-deploy-reference.md](./roles-deploy-reference.md) | **Role 部署参考**：26 个 role 逐 task 表（模块+手动命令）+ 关键变量对照 + 就地验证 + 失败恢复/回滚。 |
 | [manual.md](./manual.md) | **从零手动部署总手册**：前置 → 系统初始化 → 全组件 → HA → 迁移 → LVS → 验收 → 排障 → 回滚。按 tag 逐条命令，可直接复制执行。 |
 | [test-report-2026-11-25.md](./test-report-2026-11-25.md) | **完整链路测试报告**：从零部署到 HA/LVS 的逐项结果、发现的 3 个 bug、已知限制与回滚。 |
 | [etcd.md](./etcd.md) | **单独部署 etcd**：DCS 集群的独立入口（tag `etcd`）、前置、3 节点引导、健康验证、幂等性与重建。 |

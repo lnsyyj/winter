@@ -4,6 +4,8 @@
 > **真相源**：`deploy/roles/<role>/tasks/*.yml` 与 `deploy/roles/<role>/defaults/main.yml`；本文是人工整理的视图，代码变更时须同步更新本文。
 > **命令入口**：`./deploy.sh <action> -t <tag>`，完整示例见 `./deploy.sh --help`。
 > **姊妹篇**：部署视角（部署什么 / 怎么部署 / 每个 task 的手动命令）见 [roles-deploy-reference.md](./roles-deploy-reference.md)。
+> **⚠️ 看错文件是常见坑**：预检的真相源是 `roles/<role>/tasks/precheck.yml`；
+> 不少 role 还有个 `prechecks.yml`，多为薄转发或历史副本。**review 预检只看 `precheck.yml`**（详见 §0.2）。
 
 ---
 
