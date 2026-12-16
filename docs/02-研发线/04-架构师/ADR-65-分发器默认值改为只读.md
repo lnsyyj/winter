@@ -42,9 +42,13 @@ ADR-43 建立了 `roles/<role>/tasks/main.yml` 的一行分发器：
 
 ## 验证
 
-- 静态：全部 YAML 可解析、`grep "default('deploy')" deploy/roles/` 无残留
-- 真机：通过 `deploy.sh` 跑 `prechecks` 与 `deploy`，确认显式 action 仍正确路由
-  （变更前后行为一致）；绕过 `deploy.sh` 直接跑 `ansible-playbook` 时确认只读路径（结果记录于部署实战文档）。（真机验证结果记录于部署实战文档）。
+- 静态（2026-12-16 已做）：26 个 role 默认值分布 23 `precheck` / 2 `validate` / 1 `acceptance`；
+  `grep "default('deploy')" deploy/roles/` 无残留；全部 YAML 可解析；
+  3 个特殊 role 的默认目标文件存在。
+- 真机（**待补验**）：提交时 192.168.101.189 SSH 端口超时不可达，未能执行。
+  服务器恢复后须通过 `deploy.sh` 跑一次 `prechecks` 与一次 `deploy`，确认显式 action
+  仍正确路由（变更前后行为一致），并确认绕过 `deploy.sh` 直接跑 `ansible-playbook`
+  时走只读路径。**在补验完成前，本 ADR 的真机部分不算验收通过。**（真机验证结果记录于部署实战文档）。
 
 ## 回滚
 
