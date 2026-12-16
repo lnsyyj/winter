@@ -1,3 +1,6 @@
 ---
 # ADR-43: action dispatcher. winter_ops_action selects the task file at runtime.
-- ansible.builtin.include_tasks: "{{ winter_ops_action | default('deploy') }}.yml"
+# Fail-safe: no explicit action means read-only. This role has no 'precheck.yml';
+# 'validate.yml' is its read-only equivalent (configuration/sanity validation).
+# Always invoke through ./deploy.sh, which passes winter_ops_action explicitly.
+- ansible.builtin.include_tasks: "{ winter_ops_action | default('validate') }.yml"

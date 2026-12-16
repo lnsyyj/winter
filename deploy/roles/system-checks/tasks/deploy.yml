@@ -4,4 +4,4 @@
 - name: System checks skipped (action is not precheck)
   ansible.builtin.debug:
     msg: "System checks are read-only and run only with the `prechecks` action"
-  when: winter_ops_action | default('deploy') != 'precheck'
+  when: winter_ops_action | default('precheck') != 'precheck'

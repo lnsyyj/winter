@@ -1,2 +1,2 @@
 ---
-- ansible.builtin.include_tasks: "{{ winter_ops_action | default('deploy') }}.yml"
+- ansible.builtin.include_tasks: "{{ winter_ops_action | default('precheck') }}.yml"

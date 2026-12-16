@@ -22,12 +22,18 @@
 每个 `roles/<role>/tasks/main.yml` 实质是一行分发器：
 
 ```yaml
-- ansible.builtin.include_tasks: "{{ winter_ops_action | default('deploy') }}.yml"
+- ansible.builtin.include_tasks: "{{ winter_ops_action | default('precheck') }}.yml"
 ```
 
 - action=`prechecks` → 内部变量映射为 `precheck` → 加载 `tasks/precheck.yml`
 - action=`deploy` → 加载 `tasks/deploy.yml`
 - 部分 role 还有 `ha.yml` / `scale-out.yml` / `validate.yml`，由**操作 tag**在 `site.yml` 直接指向，不走 action 分发。
+
+**⚠️ 默认值是只读的（ADR-65，fail-safe）**：`main.yml` 写的是
+`winter_ops_action | default('precheck')`——**未显式指定 action 时退到只读检查，绝不默认部署**。
+23 个 role 默认 `precheck.yml`；`reconfigure`/`upgrade` 默认 `validate.yml`，`verify` 默认 `acceptance.yml`
+（这三个没有 `precheck.yml`，指向各自的只读文件）。正常路径由 `deploy.sh` 用 `-e winter_ops_action=<action>`
+显式注入，所以 `./deploy.sh deploy -t <tag>` 仍会部署——默认值只保护"绕过 deploy.sh 直接跑 ansible"的场景。
 
 **关于 `prechecks.yml`**：部分 role 同时存在 `precheck.yml` 与 `prechecks.yml`，后者多为薄转发（`include_tasks: precheck.yml`）或历史副本。**实际执行的是 `precheck.yml`**（action 映射目标），本文所有"检查项"均以 `precheck.yml` 为准。
 

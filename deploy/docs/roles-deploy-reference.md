@@ -5,6 +5,8 @@
 > **真相源**：`deploy/roles/<role>/tasks/deploy.yml`；本文是逐 task 视图，代码变更时须同步更新。
 > **命令说明**：手动命令中的 `{{ ... }}` 是 Jinja 变量，取值来自 `group_vars/all.yml` 的对应软件字典；
 > `shell`/`command` 类直接摘录源码原文（最准确），`template` 类需在控制机渲染后再传。
+> **⚠️ fail-safe（ADR-65）**：role 分发器未收到显式 action 时默认跑**只读** precheck/validate/acceptance，
+> 不会默认部署。所有正常部署都通过 `deploy.sh`（它显式传 `winter_ops_action`）。
 
 ## 0. 怎么读这份文档
 
