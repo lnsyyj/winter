@@ -15,6 +15,18 @@
 
 **通用部署套路**（不是每个 role 全有）：断言前置 → 收集现状只装缺失 → 从内部 repo 拉制品并校验 → 建账号/目录/权限 → 渲染配置与 unit → `flush_handlers` → 启服务 → 防火墙/SELinux → 健康等待 → 报告。
 
+### 0.0 变更操作确认开关（ADR-66）
+
+执行**非 prechecks** 操作前，可让每个 role 暂停确认：把 `winter_ops_confirm_each_role: true`
+写入 `group_vars/all.yml`（模板见 `all.yml.example`）。默认 `false`，完全非交互。
+
+- 生效范围：deploy / destroy / verify / reconfigure / upgrade / HA / 扩缩容 / 迁移；
+  `prechecks` 不受影响。
+- 交互：按 Enter 继续；中止按 `Ctrl+C` 再按 `a`（`pause` 不识别输入的 "no"）。
+- 前提：交互 TTY。非交互环境（CI/cron）保持 `false`。
+- 临时关闭：`-e winter_ops_confirm_each_role=false`。
+
+
 ### 0.1 关键变量对照表（手动执行时怎么取值）
 
 表格里的 `{{ ... }}` 必须换成实际值。下表给**出厂默认值**与**当前值查看方法**——

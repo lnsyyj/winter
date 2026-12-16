@@ -32,6 +32,12 @@ site:
   data_dir: /var/lib/winter             # shared data root (excluded from upgrades)
   version: unspecified                  # deployment manifest version (verify records it)
 
+# Interactive confirmation gate (ADR-66). Default false: fully non-interactive,
+# safe for CI/cron. When true, EVERY mutating role operation pauses before it
+# starts and asks the operator to confirm; read-only 'prechecks' are never gated.
+# Requires an interactive TTY - do NOT enable in non-interactive runners.
+winter_ops_confirm_each_role: false
+
 
 
 # Precheck thresholds (aligned with the resource estimates in deployment plan §1; Harbor and the victoriametrics stack dominate)

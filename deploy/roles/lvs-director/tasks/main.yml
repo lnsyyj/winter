@@ -1,3 +1,8 @@
 ---
 # ADR-42 dispatcher: deploy / precheck / destroy all live in the role tasks.
+- name: Confirm before mutating operation on lvs-director
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+  vars:
+    confirm_role_name: "lvs-director"
+
 - ansible.builtin.include_tasks: "{{ winter_ops_action | default('precheck') }}.yml"

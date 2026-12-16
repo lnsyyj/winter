@@ -1,2 +1,7 @@
 ---
+- name: Confirm before mutating operation on victorialogs
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+  vars:
+    confirm_role_name: "victorialogs"
+
 - ansible.builtin.include_tasks: "{{ winter_ops_action | default('precheck') }}.yml"

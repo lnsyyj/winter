@@ -105,6 +105,17 @@
 
 ---
 
+### 0.6 变更操作逐 role 确认（ADR-66）
+
+`group_vars/all.yml` 的全局开关 `winter_ops_confirm_each_role`（默认 `false`）：
+- **只对非 prechecks 生效**：`deploy` / `destroy` / `verify` / `reconfigure` / `upgrade` 及全部操作切片；
+  `prechecks` 只读，永不暂停。
+- 开启后，每个 role 执行前用 `ansible.builtin.pause` 弹提示（含角色名与动作），
+  按 Enter 继续；**中止须 `Ctrl+C` 然后 `a`**（输入 `no` 不会中止）。
+- 入口两处：26 个 `main.yml` 的分发器前 + `site.yml` 的 19 个 `include_role` 操作 play 前。
+- **⚠️ 需要交互 TTY**：CI/cron/后台任务必须保持关闭，否则会挂住。
+- 紧急关闭：改开关为 `false` 重跑，或 `./deploy.sh ... -e winter_ops_confirm_each_role=false`。
+
 ## 1. 系统层 role（4 个）
 
 ### 1.1 system-checks — 全局预检（tag: `system-checks`）

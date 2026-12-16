@@ -231,6 +231,11 @@
     # Patroni defaults carry lazy Jinja (app_db: postgresql.db_name); expose all PG-cluster
     # defaults at play scope so role `when:` conditions resolve before include_role loads them.
   tasks:
+    - name: Confirm before Apply postgresql role (ha slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply postgresql role (ha slice)"
+
     - name: Apply postgresql role (ha slice)
       ansible.builtin.include_role:
         name: postgresql
@@ -244,6 +249,11 @@
   any_errors_fatal: true
   tags: [postgresql-scale-out]
   tasks:
+    - name: Confirm before Apply postgresql role (scale-out slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply postgresql role (scale-out slice)"
+
     - name: Apply postgresql role (scale-out slice)
       ansible.builtin.include_role:
         name: postgresql
@@ -258,6 +268,11 @@
   tags: [postgresql-scale-in]
   serial: 1
   tasks:
+    - name: Confirm before Apply postgresql role (scale-in slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply postgresql role (scale-in slice)"
+
     - name: Apply postgresql role (scale-in slice)
       ansible.builtin.include_role:
         name: postgresql
@@ -272,6 +287,11 @@
   tags: [postgresql-migrate]
   serial: 1
   tasks:
+    - name: Confirm before Apply postgresql role (migrate slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply postgresql role (migrate slice)"
+
     - name: Apply postgresql role (migrate slice)
       ansible.builtin.include_role:
         name: postgresql
@@ -285,6 +305,11 @@
   any_errors_fatal: true
   tags: [application-ha]
   tasks:
+    - name: Confirm before Apply winter-server role (ha slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply winter-server role (ha slice)"
+
     - name: Apply winter-server role (ha slice)
       ansible.builtin.include_role:
         name: winter-server
@@ -298,6 +323,11 @@
   any_errors_fatal: true
   tags: [application-ha]
   tasks:
+    - name: Confirm before Apply harbor role (ha slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply harbor role (ha slice)"
+
     - name: Apply harbor role (ha slice)
       ansible.builtin.include_role:
         name: harbor
@@ -312,6 +342,11 @@
   any_errors_fatal: true
   tags: [application-ha]
   tasks:
+    - name: Confirm before Apply nginx role (ha slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply nginx role (ha slice)"
+
     - name: Apply nginx role (ha slice)
       ansible.builtin.include_role:
         name: nginx
@@ -325,6 +360,11 @@
   any_errors_fatal: true
   tags: [application-ha]
   tasks:
+    - name: Confirm before Apply keepalived role (ha slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply keepalived role (ha slice)"
+
     - name: Apply keepalived role (ha slice)
       ansible.builtin.include_role:
         name: keepalived
@@ -359,6 +399,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-out]
   tasks:
+    - name: Confirm before Apply victoriametrics role (scale-out slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply victoriametrics role (scale-out slice)"
+
     - name: Apply victoriametrics role (scale-out slice)
       ansible.builtin.include_role:
         name: victoriametrics
@@ -372,6 +417,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-out]
   tasks:
+    - name: Confirm before Apply nginx role (scale-out slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply nginx role (scale-out slice)"
+
     - name: Apply nginx role (scale-out slice)
       ansible.builtin.include_role:
         name: nginx
@@ -385,6 +435,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-in]
   tasks:
+    - name: Confirm before Apply victoriametrics role (scale-in-register slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply victoriametrics role (scale-in-register slice)"
+
     - name: Apply victoriametrics role (scale-in-register slice)
       ansible.builtin.include_role:
         name: victoriametrics
@@ -398,6 +453,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-in]
   tasks:
+    - name: Confirm before Apply victoriametrics role (scale-in slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply victoriametrics role (scale-in slice)"
+
     - name: Apply victoriametrics role (scale-in slice)
       ansible.builtin.include_role:
         name: victoriametrics
@@ -411,6 +471,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-in]
   tasks:
+    - name: Confirm before Apply victoriametrics role (scale-in-remove slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply victoriametrics role (scale-in-remove slice)"
+
     - name: Apply victoriametrics role (scale-in-remove slice)
       ansible.builtin.include_role:
         name: victoriametrics
@@ -424,6 +489,11 @@
   any_errors_fatal: true
   tags: [victoriametrics-scale-in]
   tasks:
+    - name: Confirm before Apply nginx role (scale-in slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply nginx role (scale-in slice)"
+
     - name: Apply nginx role (scale-in slice)
       ansible.builtin.include_role:
         name: nginx
@@ -437,6 +507,11 @@
   any_errors_fatal: true
   tags: [uninstall]
   tasks:
+    - name: Confirm before Apply uninstall role (destroy slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply uninstall role (destroy slice)"
+
     - name: Apply uninstall role (destroy slice)
       ansible.builtin.include_role:
         name: uninstall
@@ -450,6 +525,11 @@
   any_errors_fatal: true
   tags: [uninstall]
   tasks:
+    - name: Confirm before Apply winter_agent role (destroy slice)
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply winter_agent role (destroy slice)"
+
     - name: Apply winter_agent role (destroy slice)
       ansible.builtin.include_role:
         name: winter-agent
@@ -463,6 +543,11 @@
   any_errors_fatal: true
   tags: [verify]
   tasks:
+    - name: Confirm before Apply verify slice acceptance
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply verify slice acceptance"
+
     - name: Apply verify slice acceptance
       ansible.builtin.include_role:
         name: verify
@@ -476,6 +561,11 @@
   any_errors_fatal: true
   tags: [reconfigure]
   tasks:
+    - name: Confirm before Apply reconfigure slice validate
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply reconfigure slice validate"
+
     - name: Apply reconfigure slice validate
       ansible.builtin.include_role:
         name: reconfigure
@@ -489,6 +579,11 @@
   any_errors_fatal: true
   tags: [upgrade]
   tasks:
+    - name: Confirm before Apply upgrade slice validate
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+      vars:
+        confirm_role_name: "Apply upgrade slice validate"
+
     - name: Apply upgrade slice validate
       ansible.builtin.include_role:
         name: upgrade

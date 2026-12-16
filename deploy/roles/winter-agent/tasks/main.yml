@@ -1,4 +1,9 @@
 ---
 # ADR-42: action dispatcher. winter_ops_action selects the task file at runtime; old playbooks
-# that do not set it fall back to deploy so behaviour is unchanged during the transition.
+# that do not set it fail safe to read-only precheck (ADR-65).
+- name: Confirm before mutating operation on winter-agent
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/confirm-role.yml"
+  vars:
+    confirm_role_name: "winter-agent"
+
 - ansible.builtin.include_tasks: "{{ winter_ops_action | default('precheck') }}.yml"

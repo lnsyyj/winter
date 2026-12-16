@@ -184,3 +184,4 @@ graph LR
 | 73 | [Role 参考手册](../deploy/docs/roles-reference.md) | 运维 / SRE ⑧⑨ | 速查 · 2026-12-15 | 26 个 role 的「检查什么 / 怎么检查 / 部署什么 / 怎么部署」：逐项检查表、配置来源、依赖图、场景→role、review 清单 |
 | 74 | [Role 部署参考](../deploy/docs/roles-deploy-reference.md) | 运维 / SRE ⑧⑨ | 速查 · 2026-12-15 | 26 个 role 逐 task 表（模块+手动命令）、关键变量对照、就地验证、失败恢复与回滚 |
 | 75 | [ADR-65-分发器默认值改为只读.md](./02-研发线/04-架构师/ADR-65-分发器默认值改为只读.md) | 架构师 ④ | **已确认** · 2026-12-16 | fail-safe：26 个 role 的 winter_ops_action 默认值 deploy→precheck/validate/acceptance；绕过 deploy.sh 直接跑 ansible 只走只读 |
+| 76 | [ADR-66-变更操作逐role确认.md](./02-研发线/04-架构师/ADR-66-变更操作逐role确认.md) | 架构师 ④ | **已确认** · 2026-12-16 | 全局开关 winter_ops_confirm_each_role：非 prechecks 操作逐 role pause 确认，覆盖 26 main.yml + 19 操作 play |

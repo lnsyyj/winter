@@ -1,0 +1,32 @@
+---
+# Interactive confirmation gate for mutating role operations (ADR-66).
+#
+# Included by every role's tasks/main.yml and by site.yml operation plays, BEFORE
+# any task with side effects runs. Prechecks are read-only and never gated.
+#
+# Required variable (set by the caller):
+#   confirm_role_name - label shown in the prompt, e.g. "winter-server" or
+#                       "postgresql (scale-out)".
+#
+# Behaviour:
+#   - Skipped entirely when winter_ops_confirm_each_role is false (default).
+#   - Skipped for the read-only 'precheck' action.
+#   - For all other actions (deploy, destroy, verify, reconfigure, upgrade and
+#     operation slices) it pauses and asks the operator to confirm.
+#   - IMPORTANT: ansible.builtin.pause does NOT interpret typed text as a decision.
+#     Press Enter to continue. To abort, press Ctrl+C then 'a'; to continue early
+#     press Ctrl+C then 'c'. Typing 'no' does NOT stop the playbook.
+#
+# WARNING: ansible.builtin.pause requires an interactive TTY. Keep this option
+# disabled in CI, cron and any non-interactive runner, or the run will hang.
+# deploy.sh does not detect TTY — the operator owns this decision.
+- name: "Confirm before mutating operation on {{ confirm_role_name }}"
+  ansible.builtin.pause:
+    prompt: >-
+      About to run action "{{ winter_ops_action | default('precheck') }}" on role
+      '{{ confirm_role_name }}'. This action may change the system.
+      Press Enter to continue; to ABORT press Ctrl+C then 'a'.
+  when:
+    - winter_ops_confirm_each_role | default(false) | bool
+    - winter_ops_action | default('precheck') != 'precheck'
+  tags: [always]
