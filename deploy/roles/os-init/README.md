@@ -6,9 +6,12 @@ own; `bootstrap` is a separate play that applies kernel/data-disk settings.
 
 ## What it does
 
-- Installs missing base packages (`python3`, `python3-pip`, `curl`, `wget`, `chrony`)
-  from the OS installation media. It queries `rpm -qa` first: on sites with unreachable third-party
-  repositories a blind `dnf` call hangs even when every package is already present.
+- Installs missing system dependencies and operational tools from the OS installation media
+  (BaseOS/AppStream): core tools (`python3`, `python3-pip`, `curl`, `wget`, `chrony`),
+  network utilities (`net-tools`, `iproute`, `bind-utils`, `nmap-ncat`, `tcpdump`),
+  diagnostics (`lsof`, `sysstat`, `psmisc`, `jq`), and archive/editor tools
+  (`tar`, `unzip`, `vim-enhanced`). It queries `rpm -qa` first: on sites with unreachable
+  third-party repositories a blind `dnf` call hangs even when every package is already present.
 - Enables and starts `chronyd` (mTLS and certificate checks depend on clock sync).
 - Optionally adds extra NTP sources via an include file. Existing `chrony.conf` content is never
   overwritten: one `include` line is appended idempotently and a drop-in is rendered under
@@ -21,7 +24,7 @@ All values live in `roles/os-init/defaults/main.yml` as `os_init_defaults`:
 
 ```yaml
 os_init_defaults:
-  packages: [python3, python3-pip, curl, wget, chrony]
+  packages: [python3, python3-pip, curl, wget, chrony, net-tools, iproute, bind-utils, nmap-ncat, tcpdump, lsof, sysstat, psmisc, jq, tar, unzip, vim-enhanced]
   chrony:
     enabled: true
     servers: [time.corp.local, 10.0.0.1]

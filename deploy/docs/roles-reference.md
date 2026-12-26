@@ -82,7 +82,7 @@
 | role | 键数 | 关键项（默认值） |
 |---|---:|---|
 | system-checks | — | 阈值在 `prechecks.*`（`supported_os` / `min_cpu` / `min_mem_gb` / `min_root_gb` / `artifact_targets`） |
-| os-init | 3 | `enabled=true`, `packages`, `chrony.*`（servers / include_dir / service） |
+| os-init | 3 | `enabled=true`, `packages`（17 个系统工具包，含 net-tools）, `chrony.*`（servers / include_dir / service） |
 | podman | 3 | `enabled=true`, `package=podman`, `disablerepo=[]` |
 | bootstrap | 5 | `enabled=true`, `enforce_kernel=true`, `sysctl_file`, `data_disk.*` |
 | repo-nginx | 5 | `listen_port=8082`, `src=<控制机>/artifacts/repo`, `root=/var/lib/winter/www/repo`, `allow_cidr` |

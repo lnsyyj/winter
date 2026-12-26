@@ -5,15 +5,33 @@
 os_init_defaults:
   enabled: true
 
-  # Base OS packages. In an offline site these come from the OS installation media,
-  # not from the platform's internal artifact repo (which carries platform artifacts only).
-  # podman is installed by the dedicated podman role (ADR-58), not here.
+  # System dependencies and operational tools. In an offline site these come from the
+  # OS installation media (BaseOS/AppStream), not from the platform's internal artifact
+  # repo (which carries platform artifacts only). All packages below are standard
+  # CentOS Stream 9 / RHEL 9 packages; trim this list if a minimal offline media omits
+  # an optional tool. podman is installed by the dedicated podman role (ADR-58), not here.
   packages:
+    # Core runtime and download tools
     - python3
     - python3-pip
     - curl
     - wget
     - chrony
+    # Network utilities (net-tools provides ifconfig/netstat/route/arp)
+    - net-tools
+    - iproute
+    - bind-utils
+    - nmap-ncat
+    - tcpdump
+    # Process, file and performance diagnostics
+    - lsof
+    - sysstat
+    - psmisc
+    - jq
+    # Archive and editor tools
+    - tar
+    - unzip
+    - vim-enhanced
 
   chrony:
     enabled: true

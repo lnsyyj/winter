@@ -68,7 +68,7 @@
 
 ### 1.2 os-init
 
-- **部署什么**：基础包（python3/pip/curl/wget/chrony，只装缺失）、`/etc/chrony.d/winter.conf`、`/etc/chrony.conf` 的 include、启动 chronyd。
+- **部署什么**：系统依赖与运维工具（17 个包，只装缺失，来自 OS 安装介质）：核心工具 python3/pip/curl/wget/chrony、网络工具 net-tools/iproute/bind-utils/nmap-ncat/tcpdump、诊断工具 lsof/sysstat/psmisc/jq、归档编辑 tar/unzip/vim-enhanced；以及 `/etc/chrony.d/winter.conf`、`/etc/chrony.conf` 的 include、启动 chronyd。
 - **怎么部署**：共 10 个 task，按表中顺序执行。
 
 | # | task | 模块 | 手动等价命令 |
