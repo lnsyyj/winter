@@ -44,10 +44,12 @@
 
 - 静态（2026-12-16 已做）：全部 YAML 可解析；26 个 main.yml 均含确认 include；
   site.yml 19 个 `include_role` 前均有确认；Jinja 括号检查通过（两处 `}}` 在注释 JSON 示例中，非表达式）。
-- 真机（**待补验**）：提交时 192.168.101.189 SSH 超时不可达。服务器恢复后须验证：
-  1. 开关关闭时行为与变更前完全一致（无 pause、幂等）
-  2. 开关开启时每个 role 前弹出提示，Enter 继续、`Ctrl+C`+`a` 中止
-  3. `prechecks` 即使开关开启也不暂停
+- 真机（2026-12-26 已补验，192.168.101.189）：
+  1. 开关关闭：`prechecks`/`deploy` 无 pause，行为与变更前一致（deploy 幂等复跑 `changed=0`）
+  2. 开关开启 + `deploy`（`-e winter_ops_confirm_each_role=true`）：弹出
+     `About to run action "deploy" on role 'os-init'...`，回车继续，部署正常完成
+  3. 开关开启 + `prechecks`：确认 task `skipped=2`，未暂停——只读操作不受门控
+  注：`Ctrl+C`+`a` 中止路径需真实 TTY 人工操作，本次通过管道回车验证的是"继续"路径。
 
 ## 回滚
 

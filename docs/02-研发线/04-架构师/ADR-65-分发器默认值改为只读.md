@@ -45,10 +45,12 @@ ADR-43 建立了 `roles/<role>/tasks/main.yml` 的一行分发器：
 - 静态（2026-12-16 已做）：26 个 role 默认值分布 23 `precheck` / 2 `validate` / 1 `acceptance`；
   `grep "default('deploy')" deploy/roles/` 无残留；全部 YAML 可解析；
   3 个特殊 role 的默认目标文件存在。
-- 真机（**待补验**）：提交时 192.168.101.189 SSH 端口超时不可达，未能执行。
-  服务器恢复后须通过 `deploy.sh` 跑一次 `prechecks` 与一次 `deploy`，确认显式 action
-  仍正确路由（变更前后行为一致），并确认绕过 `deploy.sh` 直接跑 `ansible-playbook`
-  时走只读路径。**在补验完成前，本 ADR 的真机部分不算验收通过。**（真机验证结果记录于部署实战文档）。
+- 真机（2026-12-26 已补验，192.168.101.189）：
+  * `./deploy.sh prechecks -t os-init` → `ok=9 changed=0 failed=0`（显式 precheck 正确路由）
+  * `./deploy.sh deploy -t os-init` → `ok=10 changed=1 failed=0`（显式 deploy 正确路由，装齐 17 个系统工具包）
+  * 绕过 `deploy.sh` 直接 `ansible-playbook site.yml -t os-init`（不带 `-e winter_ops_action`）
+    → 执行 `Precheck system init | ...` 只读任务，`ok=9 changed=0 failed=0`，未发生任何部署——
+    fail-safe 默认值生效。
 
 ## 回滚
 

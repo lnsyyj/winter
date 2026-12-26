@@ -101,6 +101,12 @@
 | lvs-director / lvs-realserver | — / 4 | Director 复用 keepalived 配置；RealServer `vip` 继承 `keepalived.vip` |
 | verify / reconfigure / upgrade / uninstall | 0 / — / 2 / 9 | `upgrade.target_version`, `uninstall.purge_data=false`（数据默认保留） |
 
+> ⚠️ **改完 role defaults 必须重新聚合**：`group_vars/all.yml` 含 ADR-63 生成的
+> `os_init_defaults` 等标记块，其优先级高于 role 的 `defaults/main.yml`——只改后者
+> 不会生效。正确顺序：改 `roles/<role>/defaults/main.yml` → 在 `deploy/` 下跑
+> `python3 scripts/build-role-defaults.py` → 用 `deploy.sh` 重收敛。
+> 历史踩坑：2026-12-26 补系统工具包时只改 defaults 未聚合，导致 `dnf` 任务被跳过。
+
 > ⚠️ **含密钥的配置项**（DB 口令、JWT_SECRET、VRRP 口令、Grafana 口令）只在 `group_vars/all.yml` 的 `vault_*` 或软件字典里，本表不列值；`all.yml` 是 gitignored，禁止入库。
 
 ---
