@@ -4,6 +4,10 @@
 
 os_init_defaults:
   enabled: true
+  # Third-party repos such as pgdg* are unreachable on offline sites; dnf fails
+  # refreshing their metadata before installing OS packages. All platform roles
+  # disable them on dnf calls (ADR-14 offline delivery).
+  disablerepo: "pgdg*"
 
   # System dependencies and operational tools. In an offline site these come from the
   # OS installation media (BaseOS/AppStream), not from the platform's internal artifact

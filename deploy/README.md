@@ -88,6 +88,7 @@ so it can run alone; kernel sysctl and optional data-disk handling remain in `bo
 | Key | Meaning |
 | --- | --- |
 | `os_init_defaults.enabled` | Enables the role |
+| `os_init_defaults.disablerepo` | Repos excluded from `dnf`, default `pgdg*` (offline sites) |
 | `os_init_defaults.packages` | System dependencies and tools, default `[python3, python3-pip, curl, wget, chrony, net-tools, iproute, bind-utils, nmap-ncat, tcpdump, lsof, sysstat, psmisc, jq, tar, unzip, vim-enhanced]` (podman has its own role) |
 | `os_init_defaults.chrony.enabled` | Enables and starts `chronyd` (mTLS/certificate checks depend on clock sync) |
 | `os_init_defaults.chrony.servers` | Extra NTP sources; empty keeps the distribution's own pool |

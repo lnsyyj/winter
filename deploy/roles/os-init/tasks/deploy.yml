@@ -1,7 +1,8 @@
 ---
 # System initialization: base OS tools plus clock synchronization (chrony).
-# Single-purpose role, also reused by the bootstrap-servers stage. All values come from
-# os_init.* in group_vars/all.yml; no hostname checks and no hardcoded package lists here.
+# Single-purpose role: installs system dependencies/tools and enables chrony clock sync.
+# All values come from os_init.* (aggregated from os_init_defaults per ADR-63); no
+# hostname checks and no hardcoded package lists here.
 - name: Confirm this is a supported distribution
   ansible.builtin.assert:
     that: ansible_facts.os_family == "RedHat"
@@ -25,6 +26,7 @@
   ansible.builtin.dnf:
     name: "{{ os_init.packages | difference(os_init_installed_rpms.stdout_lines) }}"
     state: present
+    disablerepo: "{{ os_init.disablerepo | default('pgdg*') }}"
   when: os_init.packages | difference(os_init_installed_rpms.stdout_lines) | length > 0
   tags: [os-init]
 

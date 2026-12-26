@@ -13,6 +13,8 @@ own; `bootstrap` is a separate play that applies kernel/data-disk settings.
   (`tar`, `unzip`, `vim-enhanced`). It queries `rpm -qa` first: on sites with unreachable
   third-party repositories a blind `dnf` call hangs even when every package is already present.
 - Enables and starts `chronyd` (mTLS and certificate checks depend on clock sync).
+- Uses `disablerepo: "pgdg*"` on the `dnf` call so offline sites do not fail
+  refreshing unreachable third-party repository metadata (same convention as all other roles).
 - Optionally adds extra NTP sources via an include file. Existing `chrony.conf` content is never
   overwritten: one `include` line is appended idempotently and a drop-in is rendered under
   `/etc/chrony.d/`.
@@ -24,6 +26,7 @@ All values live in `roles/os-init/defaults/main.yml` as `os_init_defaults`:
 
 ```yaml
 os_init_defaults:
+  disablerepo: "pgdg*"
   packages: [python3, python3-pip, curl, wget, chrony, net-tools, iproute, bind-utils, nmap-ncat, tcpdump, lsof, sysstat, psmisc, jq, tar, unzip, vim-enhanced]
   chrony:
     enabled: true
